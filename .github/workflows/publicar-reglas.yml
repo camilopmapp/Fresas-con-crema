@@ -1,0 +1,42 @@
+# Publica firestore.rules en Firebase cada vez que cambian en la rama main.
+name: Publicar reglas de Firestore
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - firebase.json
+      - .github/workflows/publicar-reglas.yml
+  workflow_dispatch:
+
+concurrency:
+  group: reglas-firestore
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Preparar credencial
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLAVE" ]; then echo "::error::Falta el secreto FIREBASE_SERVICE_ACCOUNT"; exit 1; fi
+          printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/clave.json" >> "$GITHUB_ENV"
+
+      - name: Publicar reglas
+        run: npx --yes firebase-tools@13.29.1 deploy --only firestore:rules --project fresas-con-crema-f6fec --non-interactive
+
+      - name: Borrar credencial
+        if: always()
+        run: rm -f "$RUNNER_TEMP/clave.json"
