@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#B4232B">
 <meta name="robots" content="noindex">
-<title>Panel · Postres de Sofi</title>
+<title>Panel · Delicias Caseras</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=Yellowtail&display=swap">
 <style>
@@ -172,7 +172,7 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1 class="brand" id="pMarca">Postres de Sofi</h1><small>Panel de pedidos</small></div>
+    <div><h1 class="brand" id="pMarca">Delicias Caseras</h1><small>Panel de pedidos</small></div>
     <button class="btn btn-line" id="salir" type="button" hidden>Salir</button>
   </div>
 
@@ -307,10 +307,11 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var
       </section>
 
       <section class="panel">
-        <h2 class="sh">Marca y domicilio</h2>
-        <label class="f">Nombre de la marca <input type="text" id="cMarca" maxlength="40"></label>
+        <h2 class="sh">Nombre de la página y domicilio</h2>
+        <label class="f">Nombre de la página <input type="text" id="cMarca" maxlength="40"></label>
+        <p class="prep">Es el título grande que ven los clientes y el nombre de la pestaña del navegador.</p>
         <label class="f">Valor del domicilio <span class="money"><span>$</span><input type="number" id="mDom" min="0" step="500" inputmode="numeric"></span></label>
-        <p class="prep">Escribe 0 si el valor se acuerda con el cliente.</p>
+        <p class="prep">Escribe 0 para que el cliente vea <b>domicilio gratis</b>.</p>
       </section>
 
       <div class="msave">
@@ -400,7 +401,7 @@ function escuchar(){
   unsub = onSnapshot(q, snap=>{
     pedidos = snap.docs.map(d=>({id:d.id, ...d.data()}));
     const nuevos = pedidos.filter(p=>p.estado==="nuevo").length;
-    document.title = (nuevos ? `(${nuevos}) ` : "") + "Panel · " + ($("pMarca").textContent || "Postres de Sofi");
+    document.title = (nuevos ? `(${nuevos}) ` : "") + "Panel · " + ($("pMarca").textContent || "Delicias Caseras");
     if(vistos && snap.docChanges().some(c=>c.type==="added")) avisar();
     vistos = true;
     $("live").textContent = "En vivo";
@@ -597,7 +598,7 @@ function productoVacio(tipo){
 async function catalogoInicial(){
   let menu = MENU_INICIAL;
   try{ const s = await getDoc(doc(db,"config","menu")); if(s.exists()) menu = s.data(); }catch(e){}
-  return { marca:"Postres de Sofi", domicilio: Number(menu.domicilio)||0, productos:[
+  return { marca:"Delicias Caseras", domicilio: Number(menu.domicilio)||0, productos:[
     { id:"fresas", nombre:"Fresas con Crema", eslogan:"Dulzura en cada bocado", descripcion:"Todos llevan crema, fresas y chantilly. Elige tus toppings:", unidad:"vaso",
       tipo:"toppings", activo:true, toppings: copia(menu.toppings), precios: menu.precios.map(Number), variantes:[] },
     { id:"postres-caseros", nombre:"Postres Caseros", eslogan:"Hechos en casa", descripcion:"", unidad:"porción",
@@ -611,7 +612,7 @@ function escucharMenu(){
     const c = s.exists() ? s.data() : await catalogoInicial();
     const sinCambios = !catEdit || JSON.stringify(catEdit)===JSON.stringify(catGuardado);
     catGuardado = copia(c);
-    $("pMarca").textContent = c.marca || "Postres de Sofi";
+    $("pMarca").textContent = c.marca || "Delicias Caseras";
     if(sinCambios){ catEdit = copia(c); pintarCatalogo(); } else marcarCambios();
     if(!s.exists()) $("mMsg").textContent = "Este es el catálogo inicial. Revisa los precios y toca Guardar cambios para activarlo.";
   }, async err=>{ console.error(err); $("mMsg").textContent = "No se pudo leer el catálogo. Revisa la conexión.";
@@ -758,7 +759,7 @@ $("mGuardar").onclick = async ()=>{
     toppings:(p.toppings||[]).map(t=>({nombre:t.nombre.trim(), disponible:!!t.disponible})),
     precios:(p.precios||[0,0,0,0,0]).map(x=>Math.round(Number(x)||0)),
     variantes:(p.variantes||[]).map(v=>({nombre:v.nombre.trim(), precio:Math.round(Number(v.precio)||0), disponible:!!v.disponible})) });
-  const c = { marca:(catEdit.marca||"").trim() || "Postres de Sofi", domicilio:Math.round(catEdit.domicilio||0), productos:catEdit.productos.map(limpio) };
+  const c = { marca:(catEdit.marca||"").trim() || "Delicias Caseras", domicilio:Math.round(catEdit.domicilio||0), productos:catEdit.productos.map(limpio) };
   const error = (msg, id) => { $("mMsg").textContent = msg; if(id){ sel = id; repintar(); } };
   const nombresP = c.productos.map(p=>p.nombre.toLowerCase());
   if(c.productos.some(p=>!p.nombre)) return error("Hay un producto sin nombre.", c.productos.find(p=>!p.nombre).id);

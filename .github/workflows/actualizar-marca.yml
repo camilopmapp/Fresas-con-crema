@@ -1,0 +1,37 @@
+# Cambia el nombre de la página en la base de datos (se ejecuta a mano).
+name: Actualizar nombre de la página
+
+on:
+  workflow_dispatch:
+    inputs:
+      marca:
+        description: Nombre de la página
+        required: true
+        default: Delicias Caseras
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Preparar credencial
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLAVE" ]; then echo "::error::Falta el secreto FIREBASE_SERVICE_ACCOUNT"; exit 1; fi
+          printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/clave.json" >> "$GITHUB_ENV"
+      - name: Instalar firebase-admin
+        run: npm install --no-save --no-audit --no-fund firebase-admin@12.7.0
+      - name: Actualizar nombre
+        env:
+          MARCA: ${{ inputs.marca }}
+        run: node scripts/actualizar-marca.mjs "$MARCA"
+      - name: Borrar credencial
+        if: always()
+        run: rm -f "$RUNNER_TEMP/clave.json"

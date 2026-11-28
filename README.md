@@ -1,4 +1,4 @@
-# Postres de Sofi · Pedidos
+# Delicias Caseras · Pedidos
 
 Página de pedidos: el cliente arma su vaso, elige toppings, ve el precio, llena sus datos y confirma. El pedido se guarda en Firebase y aparece en el panel (admin.html). Pagos por efectivo, Nequi o llave Bre-B; el comprobante se envía por WhatsApp desde la pantalla de confirmación.
 
