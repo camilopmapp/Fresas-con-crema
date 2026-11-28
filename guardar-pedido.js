@@ -1,4 +1,4 @@
-// Guarda cada pedido en Firestore.
+// Guarda cada pedido en Firestore y escucha el catálogo y el estado de la tienda.
 import { firebaseConfig, FIREBASE_VERSION } from "./firebase-config.js";
 
 if (firebaseConfig) {
@@ -12,7 +12,8 @@ if (firebaseConfig) {
     snap => window.ponerTienda?.(snap.exists() ? snap.data().abierto !== false : true),
     () => window.ponerTienda?.(true));
 
-  // Menú (toppings, precios, domicilio): si no existe o falla, la página usa su menú de respaldo.
+  // Catálogo de productos (nuevo). Si aún no existe, se usa el menú anterior de fresas.
+  onSnapshot(doc(db, "config", "catalogo"), snap => { if (snap.exists()) window.ponerCatalogo?.(snap.data()); }, () => {});
   onSnapshot(doc(db, "config", "menu"), snap => { if (snap.exists()) window.ponerMenu?.(snap.data()); }, () => {});
 
   window.guardarPedido = (p) =>

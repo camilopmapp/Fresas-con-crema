@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#B4232B">
 <meta name="robots" content="noindex">
-<title>Pedidos · Fresas con Crema</title>
+<title>Panel · Postres de Sofi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=Yellowtail&display=swap">
 <style>
@@ -141,14 +141,38 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(
 .mprecios{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .money{display:flex;align-items:center;gap:6px;font-weight:700}
 .money input{font-variant-numeric:tabular-nums}
-.msave{display:grid;grid-template-columns:1fr auto;gap:10px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.msave{display:grid;grid-template-columns:1fr auto;gap:8px 10px;position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);z-index:3}
+.msave #mMsg{grid-column:1/-1;margin:0}
+.msave #mMsg:empty{display:none}
 .mstate:focus-visible,.mdel:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.cprods{display:flex;flex-direction:column;gap:8px}
+.cprod{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
+.cprod.sel{border-color:var(--berry)}
+.cprod .ci{min-width:0}
+.cprod b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cprod small{display:block;font-size:13px;color:var(--muted)}
+.cprod small.warn{color:var(--nuevo);font-weight:700}
+.cprod .ed{padding:8px 12px;font-size:14px}
+.switch.sm{width:48px;height:28px}
+.switch.sm span{top:4px;left:24px;width:20px;height:20px}
+.switch.sm[aria-checked="false"] span{left:4px}
+.edhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.edhead .btn{padding:8px 14px}
+.sh3{font-family:var(--font-display);font-weight:600;font-size:15px;margin:6px 0 2px}
+.mvar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.mvar input{padding:10px}
+.mvar.off input[type=text]{color:var(--muted);text-decoration:line-through}
+@media (max-width:460px){.mvar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mvar .mstate,.mvar .mdel{justify-self:start}}
+label.f .opt{font-weight:400;color:var(--muted)}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px;width:100%}
+#eTop,#eVar{display:flex;flex-direction:column;gap:8px}
+#eTop[hidden],#eVar[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1 class="brand">Fresas con Crema</h1><small>Panel de pedidos</small></div>
+    <div><h1 class="brand" id="pMarca">Postres de Sofi</h1><small>Panel de pedidos</small></div>
     <button class="btn btn-line" id="salir" type="button" hidden>Salir</button>
   </div>
 
@@ -170,7 +194,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(
     <div class="tabs" role="tablist" aria-label="Secciones">
       <button class="tab" role="tab" id="tabP" aria-selected="true" aria-controls="vPedidos" type="button">Pedidos</button>
       <button class="tab" role="tab" id="tabV" aria-selected="false" aria-controls="vVentas" type="button">Ventas</button>
-      <button class="tab" role="tab" id="tabM" aria-selected="false" aria-controls="vMenu" type="button">Menú</button>
+      <button class="tab" role="tab" id="tabM" aria-selected="false" aria-controls="vMenu" type="button">Productos</button>
     </div>
 
     <section id="vPedidos" role="tabpanel" aria-labelledby="tabP" class="view">
@@ -180,7 +204,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(
       </div>
       <div class="stats">
         <div class="stat"><span>Pedidos</span><b id="sPed">0</b></div>
-        <div class="stat"><span>Vasos</span><b id="sVas">0</b></div>
+        <div class="stat"><span>Unidades</span><b id="sVas">0</b></div>
         <div class="stat"><span>Vendido</span><b id="sVen">$0</b></div>
         <div class="stat"><span>Por cobrar</span><b id="sCob">$0</b></div>
       </div>
@@ -209,7 +233,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(
       </div>
       <div class="stats">
         <div class="stat"><span>Pedidos</span><b id="kPed">0</b><small id="kPedD"></small></div>
-        <div class="stat"><span>Vasos</span><b id="kVas">0</b><small id="kVasD"></small></div>
+        <div class="stat"><span>Unidades</span><b id="kVas">0</b><small id="kVasD"></small></div>
         <div class="stat"><span>Ticket promedio</span><b id="kTic">$0</b><small id="kTicD"></small></div>
         <div class="stat"><span>Cancelados</span><b id="kCan">0</b></div>
         <div class="stat"><span>Cobrado</span><b id="kCob">$0</b></div>
@@ -222,7 +246,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(
       </section>
 
       <div class="grid2">
-        <section class="panel"><h2 class="sh">Por tipo de vaso</h2><div id="bTipo" class="bars"></div></section>
+        <section class="panel"><h2 class="sh">Por producto</h2><div id="bTipo" class="bars"></div></section>
         <section class="panel"><h2 class="sh">Toppings usados</h2><div id="bTop" class="bars"></div></section>
         <section class="panel"><h2 class="sh">Forma de pago</h2><div id="bPago" class="bars"></div></section>
         <section class="panel"><h2 class="sh">Entrega</h2><div id="bEnt" class="bars"></div></section>
@@ -237,29 +261,63 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(
     </section>
     <section id="vMenu" role="tabpanel" aria-labelledby="tabM" class="view" hidden>
       <section class="panel">
-        <h2 class="sh">Toppings</h2>
-        <p class="prep">Toca el nombre para cambiarlo. Un topping agotado se ve en la página pero no se puede elegir.</p>
-        <div id="mTops" class="mtops"></div>
+        <h2 class="sh">Productos</h2>
+        <p class="prep">Activa <b>A la venta</b> en el producto de esta jornada. Si activas varios, el cliente podrá escoger entre ellos.</p>
+        <div id="cProds" class="cprods"></div>
         <div class="madd">
-          <input type="text" id="mNuevo" maxlength="30" placeholder="Nuevo topping, ej. Coco" aria-label="Nombre del nuevo topping">
-          <button class="btn btn-ghost" id="mAgregar" type="button">+ Agregar</button>
+          <select id="cTipo" aria-label="Tipo de producto nuevo">
+            <option value="variantes">Con sabores u opciones (ej. postres)</option>
+            <option value="toppings">Con toppings (ej. fresas con crema)</option>
+          </select>
+          <button class="btn btn-ghost" id="cNuevo" type="button">+ Nuevo</button>
         </div>
       </section>
-      <section class="panel">
-        <h2 class="sh">Precios por vaso</h2>
-        <div class="mprecios" id="mPrecios"></div>
-        <p class="prep">Super aplica cuando el cliente elige 4 o más toppings.</p>
+
+      <section class="panel" id="cEditor" hidden>
+        <div class="edhead"><h2 class="sh" id="eTit">Editar producto</h2><button class="btn btn-line" id="eCerrar" type="button">Listo</button></div>
+        <label class="f">Nombre <input type="text" id="eNombre" maxlength="40"></label>
+        <label class="f">Frase debajo del nombre <span class="opt">(opcional)</span><input type="text" id="eEslogan" maxlength="60" placeholder="Dulzura en cada bocado"></label>
+        <label class="f">Descripción <span class="opt">(opcional)</span><input type="text" id="eDesc" maxlength="120" placeholder="Ej.: Todos llevan crema, fresas y chantilly."></label>
+        <label class="f">Se vende por <input type="text" id="eUnidad" maxlength="20" placeholder="vaso, porción, unidad…"></label>
+
+        <div id="eVar">
+          <h3 class="sh3">Sabores u opciones</h3>
+          <p class="prep">Cada opción tiene su precio. Las que tengan precio $0 no se muestran al cliente.</p>
+          <div id="eVars" class="mtops"></div>
+          <div class="madd" style="margin-top:8px">
+            <input type="text" id="eNuevaVar" maxlength="40" placeholder="Nueva opción, ej. Maracuyá" aria-label="Nombre de la nueva opción">
+            <button class="btn btn-ghost" id="eAgregarVar" type="button">+ Agregar</button>
+          </div>
+        </div>
+
+        <div id="eTop">
+          <h3 class="sh3">Toppings</h3>
+          <p class="prep">Toca el nombre para cambiarlo. Un topping agotado se ve en la página pero no se puede elegir.</p>
+          <div id="mTops" class="mtops"></div>
+          <div class="madd" style="margin-top:8px">
+            <input type="text" id="mNuevo" maxlength="30" placeholder="Nuevo topping, ej. Coco" aria-label="Nombre del nuevo topping">
+            <button class="btn btn-ghost" id="mAgregar" type="button">+ Agregar</button>
+          </div>
+          <h3 class="sh3">Precios</h3>
+          <div class="mprecios" id="mPrecios"></div>
+          <p class="prep">Super aplica cuando el cliente elige 4 o más toppings.</p>
+        </div>
+
+        <button class="mdel" id="eBorrar" type="button" style="align-self:flex-start">Eliminar este producto</button>
       </section>
+
       <section class="panel">
-        <h2 class="sh">Domicilio</h2>
+        <h2 class="sh">Marca y domicilio</h2>
+        <label class="f">Nombre de la marca <input type="text" id="cMarca" maxlength="40"></label>
         <label class="f">Valor del domicilio <span class="money"><span>$</span><input type="number" id="mDom" min="0" step="500" inputmode="numeric"></span></label>
         <p class="prep">Escribe 0 si el valor se acuerda con el cliente.</p>
       </section>
+
       <div class="msave">
+        <p class="prep" id="mMsg" role="status"></p>
         <button class="btn btn-primary" id="mGuardar" type="button" disabled>Guardar cambios</button>
         <button class="btn btn-line" id="mDeshacer" type="button" disabled>Deshacer</button>
       </div>
-      <p class="prep" id="mMsg" role="status"></p>
     </section>
   </main>
 </div>
@@ -275,7 +333,7 @@ if(!firebaseConfig){ $("sinConfig").hidden = false; throw new Error("Sin configu
 const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 const { initializeApp } = await import(`${base}/firebase-app.js`);
 const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } = await import(`${base}/firebase-auth.js`);
-const { getFirestore, collection, query, where, orderBy, onSnapshot, getDocs, doc, setDoc, updateDoc, deleteDoc, Timestamp } = await import(`${base}/firebase-firestore.js`);
+const { getFirestore, collection, query, where, orderBy, onSnapshot, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, Timestamp } = await import(`${base}/firebase-firestore.js`);
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app), db = getFirestore(app);
@@ -309,7 +367,7 @@ onAuthStateChanged(auth, user=>{
   const ok = user && ADMIN_UIDS.includes(user.uid);
   $("login").hidden = !!ok; $("app").hidden = !ok; $("salir").hidden = !user;
   if(user && !ok){ $("loginErr").textContent = "Esta cuenta no tiene acceso a los pedidos."; $("loginErr").hidden = false; signOut(auth); }
-  if(ok){ escuchar(); escucharTienda(); } else if(unsub){ unsub(); unsub = null; }
+  if(ok){ escuchar(); escucharTienda(); escucharMenu(); } else if(unsub){ unsub(); unsub = null; }
 });
 
 /* ===== Abierto / cerrado ===== */
@@ -342,7 +400,7 @@ function escuchar(){
   unsub = onSnapshot(q, snap=>{
     pedidos = snap.docs.map(d=>({id:d.id, ...d.data()}));
     const nuevos = pedidos.filter(p=>p.estado==="nuevo").length;
-    document.title = (nuevos ? `(${nuevos}) ` : "") + "Pedidos · Fresas con Crema";
+    document.title = (nuevos ? `(${nuevos}) ` : "") + "Panel · " + ($("pMarca").textContent || "Postres de Sofi");
     if(vistos && snap.docChanges().some(c=>c.type==="added")) avisar();
     vistos = true;
     $("live").textContent = "En vivo";
@@ -363,17 +421,18 @@ function pintarLista(){
   $("sVen").textContent = fmt(validos.reduce((s,p)=>s+p.total,0));
   $("sCob").textContent = fmt(validos.filter(p=>p.estado==="nuevo").reduce((s,p)=>s+p.total,0));
 
-  const tops = {};
-  validos.filter(p=>p.estado!=="entregado").forEach(p=>(p.items||[]).forEach(i=>i.toppings.forEach(t=>tops[t]=(tops[t]||0)+i.cant)));
-  const pend = validos.filter(p=>p.estado!=="entregado").reduce((s,p)=>s+(p.items||[]).reduce((a,i)=>a+i.cant,0),0);
-  $("prep").innerHTML = pend ? `Por preparar: <b>${pend} ${pend===1?"vaso":"vasos"}</b>` + (Object.keys(tops).length ? " · " + Object.entries(tops).map(([t,n])=>`${esc(t)} <b>${n}</b>`).join(" · ") : "") : "";
+  const tops = {}, opts = {}, porHacer = validos.filter(p=>p.estado!=="entregado");
+  porHacer.forEach(p=>(p.items||[]).forEach(i=>{ const k = prodItem(i)===i.nombre ? i.nombre : `${prodItem(i)} · ${i.nombre}`; opts[k]=(opts[k]||0)+i.cant; i.toppings.forEach(t=>tops[t]=(tops[t]||0)+i.cant); }));
+  const pend = Object.values(opts).reduce((a,b)=>a+b,0);
+  $("prep").innerHTML = pend ? `Por preparar: <b>${pend}</b> · ` + Object.entries(opts).map(([t,n])=>`${esc(t)} <b>${n}</b>`).join(" · ")
+    + (Object.keys(tops).length ? `<br>Toppings: ` + Object.entries(tops).map(([t,n])=>`${esc(t)} <b>${n}</b>`).join(" · ") : "") : "";
 
   const lista = pedidos.filter(p=> filtro==="todos" ? true : filtro==="activos" ? (p.estado==="nuevo"||p.estado==="pagado") : p.estado===filtro);
   if(!lista.length){ $("list").innerHTML = `<p class="empty">${pedidos.length ? "No hay pedidos en este filtro." : "Aún no hay pedidos este día. Aparecerán aquí apenas un cliente toque Enviar."}</p>`; return; }
 
   $("list").innerHTML = lista.map(p=>{
     const hora = p.creado?.toDate ? p.creado.toDate().toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"}) : "";
-    const items = (p.items||[]).map(i=>`<li>${i.cant} × ${esc(i.nombre)}${i.toppings.length?` <span style="color:var(--muted)">(${i.toppings.map(esc).join(", ")})</span>`:""}</li>`).join("");
+    const items = (p.items||[]).map(i=>`<li>${i.cant} × <span style="color:var(--muted)">${esc(prodItem(i))} ·</span> ${esc(i.nombre)}${i.toppings.length?` <span style="color:var(--muted)">(${i.toppings.map(esc).join(", ")})</span>`:""}</li>`).join("");
     const dir = p.entrega==="Domicilio" ? `<span>📍 <b>${esc(p.direccion)}</b>${p.barrio?`, ${esc(p.barrio)}`:""}</span>` : `<span>🛍️ <b>Recoge</b></span>`;
     const cel = String(p.celular||"");
     const sig = p.estado==="nuevo" ? ["pagado","Marcar pagado"] : p.estado==="pagado" ? ["entregado","Marcar entregado"] : null;
@@ -397,6 +456,8 @@ function pintarLista(){
     </article>`;
   }).join("");
 }
+
+const prodItem = i => i.producto || "Fresas con Crema";   // pedidos antiguos no guardaban el producto
 
 /* ===== Alertas de pedidos nuevos ===== */
 let audio = null, wake = null, alertasOn = false;
@@ -519,70 +580,206 @@ $("tabP").onclick = ()=>mostrarTab("pedidos");
 $("tabV").onclick = ()=>mostrarTab("ventas");
 $("tabM").onclick = ()=>mostrarTab("menu");
 
-/* ===== Menú ===== */
+/* ===== Productos ===== */
 const NIVELES = ["Tradicional","+1 topping","+2 toppings","+3 toppings","Super"];
 const copia = m => JSON.parse(JSON.stringify(m));
-let menuGuardado = null, menuEdit = null, unsubMenu = null, borrarTop = -1;
+const nuevoId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+let catGuardado = null, catEdit = null, unsubMenu = null, sel = null, borrarTop = -1, borrarVar = -1, borrarProd = false;
+
+function productoVacio(tipo){
+  return tipo==="toppings"
+    ? { id:nuevoId(), nombre:"Nuevo producto", eslogan:"", descripcion:"", unidad:"vaso", tipo:"toppings", activo:false,
+        toppings:[{nombre:"Arequipe", disponible:true}], precios:[0,0,0,0,0], variantes:[] }
+    : { id:nuevoId(), nombre:"Nuevo producto", eslogan:"", descripcion:"", unidad:"porción", tipo:"variantes", activo:false,
+        toppings:[], precios:[0,0,0,0,0], variantes:[{nombre:"Opción 1", precio:0, disponible:true}] };
+}
+// Primer catálogo: fresas (con el menú que ya existía) + Postres caseros con precios pendientes
+async function catalogoInicial(){
+  let menu = MENU_INICIAL;
+  try{ const s = await getDoc(doc(db,"config","menu")); if(s.exists()) menu = s.data(); }catch(e){}
+  return { marca:"Postres de Sofi", domicilio: Number(menu.domicilio)||0, productos:[
+    { id:"fresas", nombre:"Fresas con Crema", eslogan:"Dulzura en cada bocado", descripcion:"Todos llevan crema, fresas y chantilly. Elige tus toppings:", unidad:"vaso",
+      tipo:"toppings", activo:true, toppings: copia(menu.toppings), precios: menu.precios.map(Number), variantes:[] },
+    { id:"postres-caseros", nombre:"Postres Caseros", eslogan:"Hechos en casa", descripcion:"", unidad:"porción",
+      tipo:"variantes", activo:false, toppings:[], precios:[0,0,0,0,0],
+      variantes:[{nombre:"Limón", precio:0, disponible:true},{nombre:"Frutos rojos", precio:0, disponible:true}] }
+  ]};
+}
 function escucharMenu(){
   if(unsubMenu) return;
-  unsubMenu = onSnapshot(doc(db,"config","menu"), s=>{
-    const m = s.exists() ? s.data() : MENU_INICIAL;
-    const sinCambios = !menuEdit || JSON.stringify(menuEdit)===JSON.stringify(menuGuardado);
-    menuGuardado = copia(m);
-    if(sinCambios){ menuEdit = copia(m); pintarMenuAdmin(); } else marcarCambios();
-  }, err=>{ console.error(err); $("mMsg").textContent = "No se pudo leer el menú. Revisa que las reglas estén publicadas."; if(!menuEdit){ menuGuardado = copia(MENU_INICIAL); menuEdit = copia(MENU_INICIAL); pintarMenuAdmin(); } });
+  unsubMenu = onSnapshot(doc(db,"config","catalogo"), async s=>{
+    const c = s.exists() ? s.data() : await catalogoInicial();
+    const sinCambios = !catEdit || JSON.stringify(catEdit)===JSON.stringify(catGuardado);
+    catGuardado = copia(c);
+    $("pMarca").textContent = c.marca || "Postres de Sofi";
+    if(sinCambios){ catEdit = copia(c); pintarCatalogo(); } else marcarCambios();
+    if(!s.exists()) $("mMsg").textContent = "Este es el catálogo inicial. Revisa los precios y toca Guardar cambios para activarlo.";
+  }, async err=>{ console.error(err); $("mMsg").textContent = "No se pudo leer el catálogo. Revisa la conexión.";
+    if(!catEdit){ catGuardado = await catalogoInicial(); catEdit = copia(catGuardado); pintarCatalogo(); } });
 }
 function marcarCambios(){
-  const cambio = JSON.stringify(menuEdit)!==JSON.stringify(menuGuardado);
+  const cambio = JSON.stringify(catEdit)!==JSON.stringify(catGuardado);
   $("mGuardar").disabled = !cambio; $("mDeshacer").disabled = !cambio;
   if(cambio) $("mMsg").textContent = "Tienes cambios sin guardar.";
   else if($("mMsg").textContent==="Tienes cambios sin guardar.") $("mMsg").textContent = "";
 }
-function pintarMenuAdmin(){
-  $("mTops").innerHTML = menuEdit.toppings.length ? menuEdit.toppings.map((t,i)=>`<div class="mtop${t.disponible?"":" off"}">
-      <input type="text" data-i="${i}" maxlength="30" value="${esc(t.nombre)}" aria-label="Nombre del topping ${i+1}">
-      <button class="mstate" type="button" data-st="${i}" aria-pressed="${t.disponible}">${t.disponible?"Disponible":"Agotado"}</button>
-      <button class="mdel${borrarTop===i?" sure":""}" type="button" data-del="${i}">${borrarTop===i?"¿Quitar?":"Quitar"}</button>
-    </div>`).join("") : `<p class="nodata">No hay toppings. Agrega uno abajo.</p>`;
-  $("mPrecios").innerHTML = menuEdit.precios.map((p,i)=>`<label class="f">${NIVELES[i]} <span class="money"><span>$</span><input type="number" data-p="${i}" min="0" step="500" inputmode="numeric" value="${p}"></span></label>`).join("");
-  $("mDom").value = menuEdit.domicilio;
+const vendible = p => p.tipo==="toppings" ? p.precios.every(x=>x>0) : p.variantes.some(v=>v.precio>0);
+function resumen(p){
+  if(p.tipo==="toppings") return vendible(p) ? `${p.toppings.length} toppings · desde ${fmt(p.precios[0])}` : "Faltan precios";
+  const con = p.variantes.filter(v=>v.precio>0);
+  return con.length ? `${p.variantes.length} ${p.variantes.length===1?"opción":"opciones"} · desde ${fmt(Math.min(...con.map(v=>v.precio)))}` : "Faltan precios";
+}
+const prodSel = () => catEdit.productos.find(p=>p.id===sel);
+
+function pintarCatalogo(){
+  $("cProds").innerHTML = catEdit.productos.length ? catEdit.productos.map(p=>`<div class="cprod${p.id===sel?" sel":""}">
+      <div class="ci"><b>${esc(p.nombre)}</b><small class="${vendible(p)?"":"warn"}">${esc(resumen(p))}</small></div>
+      <button class="switch sm" type="button" role="switch" data-venta="${esc(p.id)}" aria-checked="${p.activo}" aria-label="A la venta: ${esc(p.nombre)}"><span></span></button>
+      <button class="btn btn-line ed" type="button" data-ed="${esc(p.id)}">${p.id===sel?"Editando":"Editar"}</button>
+    </div>`).join("") : `<p class="nodata">No hay productos. Crea uno abajo.</p>`;
+  const p = prodSel();
+  $("cEditor").hidden = !p;
+  if(p){
+    $("eTit").textContent = `Editar: ${p.nombre||"producto"}`;
+    $("eNombre").value = p.nombre; $("eEslogan").value = p.eslogan; $("eDesc").value = p.descripcion; $("eUnidad").value = p.unidad;
+    const top = p.tipo==="toppings";
+    $("eTop").hidden = !top; $("eVar").hidden = top;
+    if(top){
+      $("mTops").innerHTML = p.toppings.length ? p.toppings.map((t,i)=>`<div class="mtop${t.disponible?"":" off"}">
+          <input type="text" data-i="${i}" maxlength="30" value="${esc(t.nombre)}" aria-label="Nombre del topping ${i+1}">
+          <button class="mstate" type="button" data-st="${i}" aria-pressed="${t.disponible}">${t.disponible?"Disponible":"Agotado"}</button>
+          <button class="mdel${borrarTop===i?" sure":""}" type="button" data-del="${i}">${borrarTop===i?"¿Quitar?":"Quitar"}</button>
+        </div>`).join("") : `<p class="nodata">No hay toppings. Agrega uno abajo.</p>`;
+      $("mPrecios").innerHTML = p.precios.map((x,i)=>`<label class="f">${NIVELES[i]} <span class="money"><span>$</span><input type="number" data-p="${i}" min="0" step="500" inputmode="numeric" value="${x}"></span></label>`).join("");
+    } else {
+      $("eVars").innerHTML = p.variantes.length ? p.variantes.map((v,i)=>`<div class="mvar${v.disponible?"":" off"}">
+          <input type="text" data-vn="${i}" maxlength="40" value="${esc(v.nombre)}" aria-label="Nombre de la opción ${i+1}">
+          <span class="money"><span>$</span><input type="number" data-vp="${i}" min="0" step="500" inputmode="numeric" value="${v.precio}" aria-label="Precio de ${esc(v.nombre)}"></span>
+          <button class="mstate" type="button" data-vst="${i}" aria-pressed="${v.disponible}">${v.disponible?"Disponible":"Agotado"}</button>
+          <button class="mdel${borrarVar===i?" sure":""}" type="button" data-vdel="${i}">${borrarVar===i?"¿Quitar?":"Quitar"}</button>
+        </div>`).join("") : `<p class="nodata">No hay opciones. Agrega una abajo.</p>`;
+    }
+    $("eBorrar").classList.toggle("sure", borrarProd);
+    $("eBorrar").textContent = borrarProd ? "¿Eliminar? Toca otra vez" : "Eliminar este producto";
+  }
+  $("cMarca").value = catEdit.marca || "";
+  $("mDom").value = catEdit.domicilio;
   marcarCambios();
 }
-$("mTops").addEventListener("input", e=>{ const i = e.target.dataset.i; if(i!==undefined){ menuEdit.toppings[+i].nombre = e.target.value; marcarCambios(); } });
-$("mTops").addEventListener("click", e=>{
-  const st = e.target.closest("[data-st]"), del = e.target.closest("[data-del]");
-  if(st){ const t = menuEdit.toppings[+st.dataset.st]; t.disponible = !t.disponible; borrarTop = -1; pintarMenuAdmin(); }
-  if(del){
-    const i = +del.dataset.del;
-    if(borrarTop!==i){ borrarTop = i; pintarMenuAdmin(); setTimeout(()=>{ if(borrarTop===i){ borrarTop = -1; pintarMenuAdmin(); } }, 3000); return; }
-    menuEdit.toppings.splice(i,1); borrarTop = -1; pintarMenuAdmin();
+const repintar = () => pintarCatalogo();
+const confirmarEn = (fijar, limpiar) => { fijar(); repintar(); setTimeout(()=>{ limpiar(); repintar(); }, 3000); };
+
+$("cProds").addEventListener("click", e=>{
+  const v = e.target.closest("[data-venta]"), ed = e.target.closest("[data-ed]");
+  if(v){
+    const p = catEdit.productos.find(x=>x.id===v.dataset.venta);
+    if(!p.activo && !vendible(p)){ $("mMsg").textContent = `Antes de ponerlo a la venta, completa los precios de «${p.nombre}».`; sel = p.id; borrarProd = false; repintar(); return; }
+    p.activo = !p.activo; repintar();
+    if(p.activo){ const otros = catEdit.productos.filter(x=>x.activo).length; $("mMsg").textContent = otros>1 ? `Hay ${otros} productos a la venta: el cliente podrá escoger. Toca Guardar cambios.` : "Toca Guardar cambios para publicarlo."; }
   }
+  if(ed){ sel = sel===ed.dataset.ed ? null : ed.dataset.ed; borrarTop = borrarVar = -1; borrarProd = false; repintar(); if(sel) $("cEditor").scrollIntoView({behavior:"smooth", block:"start"}); }
 });
-$("mPrecios").addEventListener("input", e=>{ const i = e.target.dataset.p; if(i!==undefined){ menuEdit.precios[+i] = Math.round(Number(e.target.value)||0); marcarCambios(); } });
-$("mDom").addEventListener("input", e=>{ menuEdit.domicilio = Math.max(0, Math.round(Number(e.target.value)||0)); marcarCambios(); });
+$("cNuevo").onclick = ()=>{
+  if(catEdit.productos.length>=20){ $("mMsg").textContent = "Máximo 20 productos."; return; }
+  const p = productoVacio($("cTipo").value); catEdit.productos.push(p); sel = p.id; borrarProd = false; repintar();
+  $("eNombre").focus(); $("eNombre").select();
+};
+$("eCerrar").onclick = ()=>{ sel = null; repintar(); };
+[["eNombre","nombre"],["eEslogan","eslogan"],["eDesc","descripcion"],["eUnidad","unidad"]].forEach(([id,k])=>{
+  $(id).addEventListener("input", e=>{ const p = prodSel(); if(!p) return; p[k] = e.target.value;
+    if(k==="nombre"){ $("eTit").textContent = `Editar: ${p.nombre||"producto"}`; const b = $("cProds").querySelector(`.cprod.sel b`); if(b) b.textContent = p.nombre; }
+    marcarCambios(); });
+});
+$("eBorrar").onclick = ()=>{
+  if(!borrarProd){ confirmarEn(()=>borrarProd=true, ()=>borrarProd=false); return; }
+  catEdit.productos = catEdit.productos.filter(p=>p.id!==sel); sel = null; borrarProd = false; repintar();
+  $("mMsg").textContent = "Producto eliminado. Toca Guardar cambios para confirmarlo.";
+};
+
+// Opciones (variantes)
+$("eVars").addEventListener("input", e=>{
+  const p = prodSel(); if(!p) return;
+  if(e.target.dataset.vn!==undefined){ p.variantes[+e.target.dataset.vn].nombre = e.target.value; marcarCambios(); }
+  if(e.target.dataset.vp!==undefined){ p.variantes[+e.target.dataset.vp].precio = Math.max(0, Math.round(Number(e.target.value)||0)); actualizarResumen(); marcarCambios(); }
+});
+// Actualiza solo el resumen de la tarjeta, sin redibujar (no se pierde el foco mientras se escribe)
+function actualizarResumen(){
+  const p = prodSel(); if(!p) return;
+  const small = $("cProds").querySelector(".cprod.sel small");
+  if(small){ small.textContent = resumen(p); small.classList.toggle("warn", !vendible(p)); }
+}
+$("eVars").addEventListener("click", e=>{
+  const p = prodSel(); if(!p) return;
+  const st = e.target.closest("[data-vst]"), del = e.target.closest("[data-vdel]");
+  if(st){ const v = p.variantes[+st.dataset.vst]; v.disponible = !v.disponible; borrarVar = -1; repintar(); }
+  if(del){ const i = +del.dataset.vdel;
+    if(borrarVar!==i){ confirmarEn(()=>borrarVar=i, ()=>{ if(borrarVar===i) borrarVar=-1; }); return; }
+    p.variantes.splice(i,1); borrarVar = -1; repintar(); }
+});
+const agregarVar = ()=>{
+  const p = prodSel(), n = $("eNuevaVar").value.trim(); if(!p) return;
+  if(!n){ $("mMsg").textContent = "Escribe el nombre de la opción."; return; }
+  if(p.variantes.some(v=>v.nombre.trim().toLowerCase()===n.toLowerCase())){ $("mMsg").textContent = `«${n}» ya está en la lista.`; return; }
+  if(p.variantes.length>=12){ $("mMsg").textContent = "Máximo 12 opciones por producto."; return; }
+  p.variantes.push({nombre:n, precio:0, disponible:true}); $("eNuevaVar").value = ""; repintar();
+  $("eVars").querySelector(`[data-vp="${p.variantes.length-1}"]`)?.focus();
+};
+$("eAgregarVar").onclick = agregarVar;
+$("eNuevaVar").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); agregarVar(); } });
+
+// Toppings y precios por cantidad
+$("mTops").addEventListener("input", e=>{ const p = prodSel(), i = e.target.dataset.i; if(p && i!==undefined){ p.toppings[+i].nombre = e.target.value; marcarCambios(); } });
+$("mTops").addEventListener("click", e=>{
+  const p = prodSel(); if(!p) return;
+  const st = e.target.closest("[data-st]"), del = e.target.closest("[data-del]");
+  if(st){ const t = p.toppings[+st.dataset.st]; t.disponible = !t.disponible; borrarTop = -1; repintar(); }
+  if(del){ const i = +del.dataset.del;
+    if(borrarTop!==i){ confirmarEn(()=>borrarTop=i, ()=>{ if(borrarTop===i) borrarTop=-1; }); return; }
+    p.toppings.splice(i,1); borrarTop = -1; repintar(); }
+});
+$("mPrecios").addEventListener("input", e=>{ const p = prodSel(), i = e.target.dataset.p; if(p && i!==undefined){ p.precios[+i] = Math.max(0, Math.round(Number(e.target.value)||0)); actualizarResumen(); marcarCambios(); } });
 const agregarTop = ()=>{
-  const n = $("mNuevo").value.trim();
+  const p = prodSel(), n = $("mNuevo").value.trim(); if(!p) return;
   if(!n){ $("mMsg").textContent = "Escribe el nombre del topping."; return; }
-  if(menuEdit.toppings.some(t=>t.nombre.trim().toLowerCase()===n.toLowerCase())){ $("mMsg").textContent = `«${n}» ya está en la lista.`; return; }
-  if(menuEdit.toppings.length>=12){ $("mMsg").textContent = "Máximo 12 toppings."; return; }
-  menuEdit.toppings.push({nombre:n, disponible:true}); $("mNuevo").value = ""; pintarMenuAdmin();
+  if(p.toppings.some(t=>t.nombre.trim().toLowerCase()===n.toLowerCase())){ $("mMsg").textContent = `«${n}» ya está en la lista.`; return; }
+  if(p.toppings.length>=12){ $("mMsg").textContent = "Máximo 12 toppings."; return; }
+  p.toppings.push({nombre:n, disponible:true}); $("mNuevo").value = ""; repintar();
 };
 $("mAgregar").onclick = agregarTop;
 $("mNuevo").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); agregarTop(); } });
-$("mDeshacer").onclick = ()=>{ menuEdit = copia(menuGuardado); borrarTop = -1; pintarMenuAdmin(); $("mMsg").textContent = ""; };
+
+$("cMarca").addEventListener("input", e=>{ catEdit.marca = e.target.value; marcarCambios(); });
+$("mDom").addEventListener("input", e=>{ catEdit.domicilio = Math.max(0, Math.round(Number(e.target.value)||0)); marcarCambios(); });
+$("mDeshacer").onclick = ()=>{ catEdit = copia(catGuardado); if(sel && !prodSel()) sel = null; borrarTop = borrarVar = -1; borrarProd = false; repintar(); $("mMsg").textContent = ""; };
+
 $("mGuardar").onclick = async ()=>{
-  const m = { toppings: menuEdit.toppings.map(t=>({nombre:t.nombre.trim(), disponible:!!t.disponible})), precios: menuEdit.precios.map(p=>Math.round(p)), domicilio: Math.round(menuEdit.domicilio) };
-  const vacios = m.toppings.some(t=>!t.nombre), nombresL = m.toppings.map(t=>t.nombre.toLowerCase());
-  if(vacios){ $("mMsg").textContent = "Hay un topping sin nombre. Escríbelo o quítalo."; return; }
-  if(new Set(nombresL).size!==nombresL.length){ $("mMsg").textContent = "Hay dos toppings con el mismo nombre."; return; }
-  if(m.precios.some(p=>!(p>0))){ $("mMsg").textContent = "Todos los precios deben ser mayores que $0."; return; }
+  const limpio = p => ({ id:p.id, nombre:p.nombre.trim(), eslogan:(p.eslogan||"").trim(), descripcion:(p.descripcion||"").trim(), unidad:(p.unidad||"").trim()||"unidad",
+    tipo:p.tipo, activo:!!p.activo,
+    toppings:(p.toppings||[]).map(t=>({nombre:t.nombre.trim(), disponible:!!t.disponible})),
+    precios:(p.precios||[0,0,0,0,0]).map(x=>Math.round(Number(x)||0)),
+    variantes:(p.variantes||[]).map(v=>({nombre:v.nombre.trim(), precio:Math.round(Number(v.precio)||0), disponible:!!v.disponible})) });
+  const c = { marca:(catEdit.marca||"").trim() || "Postres de Sofi", domicilio:Math.round(catEdit.domicilio||0), productos:catEdit.productos.map(limpio) };
+  const error = (msg, id) => { $("mMsg").textContent = msg; if(id){ sel = id; repintar(); } };
+  const nombresP = c.productos.map(p=>p.nombre.toLowerCase());
+  if(c.productos.some(p=>!p.nombre)) return error("Hay un producto sin nombre.", c.productos.find(p=>!p.nombre).id);
+  if(new Set(nombresP).size!==nombresP.length) return error("Hay dos productos con el mismo nombre.");
+  for(const p of c.productos){
+    const lista = p.tipo==="toppings" ? p.toppings : p.variantes, que = p.tipo==="toppings" ? "topping" : "opción";
+    if(lista.some(x=>!x.nombre)) return error(`En «${p.nombre}» hay un ${que} sin nombre. Escríbelo o quítalo.`, p.id);
+    const ns = lista.map(x=>x.nombre.toLowerCase());
+    if(new Set(ns).size!==ns.length) return error(`En «${p.nombre}» hay dos ${que==="topping"?"toppings":"opciones"} con el mismo nombre.`, p.id);
+    if(p.activo && !vendible(p)) return error(`«${p.nombre}» está a la venta pero le faltan precios.`, p.id);
+  }
   const b = $("mGuardar"); b.disabled = true; b.textContent = "Guardando…";
   try{
-    await setDoc(doc(db,"config","menu"), m);
-    menuGuardado = copia(m); menuEdit = copia(m); pintarMenuAdmin();
-    const sube = m.precios.every((p,i)=>i===0||p>=m.precios[i-1]);
-    $("mMsg").textContent = "Guardado. La página de pedidos ya muestra el menú nuevo." + (sube ? "" : " Ojo: hay un precio menor que el del nivel anterior.");
-  }catch(err){ console.error(err); $("mMsg").textContent = "No se pudo guardar. Revisa la conexión o que las reglas estén publicadas."; }
+    await setDoc(doc(db,"config","catalogo"), c);
+    catGuardado = copia(c); catEdit = copia(c); repintar();
+    $("pMarca").textContent = c.marca;
+    const act = c.productos.filter(p=>p.activo).map(p=>p.nombre);
+    const bajan = c.productos.filter(p=>p.tipo==="toppings" && !p.precios.every((x,i)=>i===0||x>=p.precios[i-1])).map(p=>p.nombre);
+    $("mMsg").textContent = "Guardado. " + (act.length ? `A la venta: ${act.join(", ")}.` : "Ningún producto está a la venta: la página mostrará que pronto habrá venta.")
+      + (bajan.length ? ` Ojo: en ${bajan.join(", ")} hay un precio menor que el del nivel anterior.` : "");
+  }catch(err){ console.error(err); $("mMsg").textContent = "No se pudo guardar. Revisa la conexión e intenta de nuevo."; }
   b.textContent = "Guardar cambios"; marcarCambios();
 };
 let rz; window.addEventListener("resize", ()=>{ clearTimeout(rz); rz = setTimeout(()=>{ if(!$("vVentas").hidden && V.rango) pintarVentas(); }, 200); });
@@ -639,9 +836,9 @@ function pintarVentas(){
   }
   grafico(cubos);
 
-  const tipos = {}; m.v.forEach(p=>p.items.forEach(i=>{ const o = tipos[i.nombre] ||= [0,0]; o[0]+=i.cant; o[1]+=i.unit*i.cant; }));
-  const orden = ["Tradicional","+1 topping","+2 toppings","+3 toppings","Super"];
-  barras($("bTipo"), Object.entries(tipos).sort((a,b)=>orden.indexOf(a[0])-orden.indexOf(b[0])).map(([k,[n,t]])=>[k,n,fmt(t)]), n=>`${n} ${n===1?"vaso":"vasos"}`);
+  const tipos = {}; m.v.forEach(p=>p.items.forEach(i=>{ const o = tipos[`${prodItem(i)} · ${i.nombre}`] ||= [0,0]; o[0]+=i.cant; o[1]+=i.unit*i.cant; }));
+  const orden = ["Tradicional","+1 topping","+2 toppings","+3 toppings","Super"], pos = k => { const [pr,op] = k.split(" · "); return pr + String(orden.indexOf(op)+10).padStart(3,"0") + op; };
+  barras($("bTipo"), Object.entries(tipos).sort((a,b)=>pos(a[0]).localeCompare(pos(b[0]))).map(([k,[n,t]])=>[k,n,fmt(t)]), n=>`${n} ${n===1?"unidad":"unidades"}`);
   const tops = {}; m.v.forEach(p=>p.items.forEach(i=>i.toppings.forEach(t=>tops[t]=(tops[t]||0)+i.cant)));
   barras($("bTop"), Object.entries(tops).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,n]), n=>`${n} ${n===1?"porción":"porciones"}`);
   const pagos = {}; m.v.forEach(p=>{ const o = pagos[p.pago] ||= [0,0]; o[0]+=p.total; o[1]++; });
@@ -706,8 +903,8 @@ $("excel").onclick = async ()=>{
     ps.forEach(p=>{
       const c = p.creado?.toDate ? p.creado.toDate() : null;
       const vasos = (p.items||[]).reduce((s,i)=>s+i.cant,0);
-      filasP.push({"Código":p.codigo,"Fecha":c?fecha(c):"","Hora":c?horaTxt(c):"","Cliente":p.nombre,"Celular":p.celular,"Entrega":p.entrega,"Dirección":p.direccion,"Barrio":p.barrio,"Hora deseada":p.hora,"Pago":p.pago,"Estado":ESTADOS[p.estado]||p.estado,"Vasos":vasos,"Subtotal":p.subtotal,"Domicilio":p.domicilio,"Total":p.total,"Notas":p.notas});
-      (p.items||[]).forEach(i=>filasD.push({"Código":p.codigo,"Fecha":c?fecha(c):"","Cliente":p.nombre,"Tipo":i.nombre,"Toppings":i.toppings.join(", ")||"Ninguno","Cantidad":i.cant,"Precio unitario":i.unit,"Total":i.unit*i.cant,"Estado":ESTADOS[p.estado]||p.estado}));
+      filasP.push({"Código":p.codigo,"Fecha":c?fecha(c):"","Hora":c?horaTxt(c):"","Cliente":p.nombre,"Celular":p.celular,"Entrega":p.entrega,"Dirección":p.direccion,"Barrio":p.barrio,"Hora deseada":p.hora,"Pago":p.pago,"Estado":ESTADOS[p.estado]||p.estado,"Unidades":vasos,"Subtotal":p.subtotal,"Domicilio":p.domicilio,"Total":p.total,"Notas":p.notas});
+      (p.items||[]).forEach(i=>filasD.push({"Código":p.codigo,"Fecha":c?fecha(c):"","Cliente":p.nombre,"Producto":prodItem(i),"Opción":i.nombre,"Toppings":i.toppings.join(", ")||"Ninguno","Cantidad":i.cant,"Precio unitario":i.unit,"Total":i.unit*i.cant,"Estado":ESTADOS[p.estado]||p.estado}));
     });
 
     const validos = ps.filter(p=>p.estado!=="cancelado");
@@ -716,20 +913,20 @@ $("excel").onclick = async ()=>{
     const fila = (row, cols=[]) => { cols.forEach(c=>dinero.add(R.length+":"+c)); R.push(row); };
     fila(["Resumen de ventas"]); fila(["Desde", a]); fila(["Hasta", b]);
     fila(["Pedidos (sin cancelados)", validos.length]); fila(["Cancelados", ps.length-validos.length]);
-    fila(["Vasos vendidos", validos.reduce((s,p)=>s+vasosDe(p),0)]);
+    fila(["Unidades vendidas", validos.reduce((s,p)=>s+vasosDe(p),0)]);
     fila(["Total vendido", validos.reduce((s,p)=>s+p.total,0)],[1]);
     fila(["Cobrado (pagado o entregado)", validos.filter(p=>p.estado!=="nuevo").reduce((s,p)=>s+p.total,0)],[1]);
     fila(["Por cobrar (nuevo)", validos.filter(p=>p.estado==="nuevo").reduce((s,p)=>s+p.total,0)],[1]);
     fila(["Domicilios", validos.filter(p=>p.domicilio>0).length]);
-    fila([]); fila(["Ventas por día","Pedidos","Vasos","Total"]);
+    fila([]); fila(["Ventas por día","Pedidos","Unidades","Total"]);
     const porDia = {};
     validos.forEach(p=>{ const k = p.creado?.toDate ? fecha(p.creado.toDate()) : "Sin fecha"; const o = porDia[k] ||= [0,0,0]; o[0]++; o[1]+=vasosDe(p); o[2]+=p.total; });
     Object.entries(porDia).forEach(([k,v])=>fila([k,...v],[3]));
     fila([]); fila(["Por forma de pago","Pedidos","Total"]);
     const porPago = {}; validos.forEach(p=>{ const o = porPago[p.pago] ||= [0,0]; o[0]++; o[1]+=p.total; });
     Object.entries(porPago).forEach(([k,v])=>fila([k,...v],[2]));
-    fila([]); fila(["Por tipo de vaso","Vasos","Total"]);
-    const porTipo = {}; validos.forEach(p=>p.items.forEach(i=>{ const o = porTipo[i.nombre] ||= [0,0]; o[0]+=i.cant; o[1]+=i.unit*i.cant; }));
+    fila([]); fila(["Por producto","Unidades","Total"]);
+    const porTipo = {}; validos.forEach(p=>p.items.forEach(i=>{ const o = porTipo[`${prodItem(i)} · ${i.nombre}`] ||= [0,0]; o[0]+=i.cant; o[1]+=i.unit*i.cant; }));
     Object.entries(porTipo).forEach(([k,v])=>fila([k,...v],[2]));
     fila([]); fila(["Toppings usados","Porciones"]);
     const porTop = {}; validos.forEach(p=>p.items.forEach(i=>i.toppings.forEach(t=>porTop[t]=(porTop[t]||0)+i.cant)));
@@ -747,8 +944,8 @@ $("excel").onclick = async ()=>{
       return ws;
     };
     XLSX.utils.book_append_sheet(wb, hoja(filasP,[9,11,7,22,12,10,26,14,16,9,10,6,10,10,10,30],(r,c)=>r>0&&c>=12&&c<=14), "Pedidos");
-    XLSX.utils.book_append_sheet(wb, hoja(filasD,[9,11,22,14,30,9,15,10,10],(r,c)=>r>0&&(c===6||c===7)), "Detalle");
-    XLSX.utils.book_append_sheet(wb, hoja(R,[30,12,10,12],(r,c)=>dinero.has(r+":"+c)), "Resumen");
+    XLSX.utils.book_append_sheet(wb, hoja(filasD,[9,11,22,18,14,30,9,15,10,10],(r,c)=>r>0&&(c===7||c===8)), "Detalle");
+    XLSX.utils.book_append_sheet(wb, hoja(R,[36,12,10,12],(r,c)=>dinero.has(r+":"+c)), "Resumen");
     XLSX.writeFile(wb, `pedidos-fresas_${a}${a!==b?"_a_"+b:""}.xlsx`);
     msg.textContent = `Listo: ${ps.length} ${ps.length===1?"pedido":"pedidos"} exportados.`;
   }catch(err){ console.error(err); msg.textContent = "No se pudo generar el Excel. Revisa la conexión e intenta de nuevo."; }

@@ -31,6 +31,16 @@ service cloud.firestore {
         && request.resource.data.domicilio is int && request.resource.data.domicilio >= 0;
     }
 
+    // Catálogo de productos (producto del día): todos lo leen, solo las administradoras lo cambian.
+    match /config/catalogo {
+      allow read: if true;
+      allow write: if esAdmin()
+        && request.resource.data.keys().hasOnly(['marca','domicilio','productos'])
+        && request.resource.data.marca is string && request.resource.data.marca.size() <= 40
+        && request.resource.data.domicilio is int && request.resource.data.domicilio >= 0
+        && request.resource.data.productos is list && request.resource.data.productos.size() <= 20;
+    }
+
     match /pedidos/{id} {
       // Cualquier cliente puede CREAR un pedido válido; nadie más puede leerlo ni cambiarlo.
       allow create: if tiendaAbierta() &&
