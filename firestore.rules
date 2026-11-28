@@ -18,7 +18,8 @@ service cloud.firestore {
     // Abierto / cerrado: todos pueden leerlo, solo las administradoras lo cambian.
     match /config/tienda {
       allow read: if true;
-      allow write: if esAdmin() && request.resource.data.keys().hasOnly(['abierto']) && request.resource.data.abierto is bool;
+      allow write: if esAdmin() && request.resource.data.keys().hasOnly(['abierto','entrega']) && request.resource.data.abierto is bool
+        && (!('entrega' in request.resource.data) || (request.resource.data.entrega is string && request.resource.data.entrega.size() <= 10));
     }
 
     // Menú: todos lo leen, solo las administradoras lo cambian.
@@ -35,16 +36,17 @@ service cloud.firestore {
     match /config/catalogo {
       allow read: if true;
       allow write: if esAdmin()
-        && request.resource.data.keys().hasOnly(['marca','domicilio','productos'])
+        && request.resource.data.keys().hasOnly(['marca','domicilio','productos','horas'])
         && request.resource.data.marca is string && request.resource.data.marca.size() <= 40
         && request.resource.data.domicilio is int && request.resource.data.domicilio >= 0
-        && request.resource.data.productos is list && request.resource.data.productos.size() <= 20;
+        && request.resource.data.productos is list && request.resource.data.productos.size() <= 20
+        && (!('horas' in request.resource.data) || (request.resource.data.horas is list && request.resource.data.horas.size() <= 12));
     }
 
     match /pedidos/{id} {
       // Cualquier cliente puede CREAR un pedido válido; nadie más puede leerlo ni cambiarlo.
       allow create: if tiendaAbierta() &&
-        request.resource.data.keys().hasOnly(['codigo','fechaVenta','nombre','celular','entrega','direccion','barrio','hora','pago','notas','items','subtotal','domicilio','total','estado','creado'])
+        request.resource.data.keys().hasOnly(['codigo','fechaVenta','nombre','celular','entrega','direccion','barrio','hora','fechaEntrega','pago','notas','items','subtotal','domicilio','total','estado','creado'])
         && id == request.resource.data.codigo
         && id.matches('FC-[A-Z0-9]{4}')
         && request.resource.data.estado == 'nuevo'
