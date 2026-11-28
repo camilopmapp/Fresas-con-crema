@@ -306,6 +306,20 @@ const CATALOGO_RESPALDO = {
 /* ================================================= */
 
 const fmt = n => "$" + Number(n||0).toLocaleString("es-CO");
+/* Pagos y contacto: valores de respaldo; se editan en el panel (Productos → Pagos y contacto) */
+const soloDig = t => String(t||"").replace(/\D/g,"");
+const cel10 = t => { const d = soloDig(t); return d.length===12 && d.startsWith("57") ? d.slice(2) : d; };
+const fmtCel = d => d.length===10 ? `${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}` : d;
+let PAGO = {};
+function ponerPago(x){
+  const wa = cel10(x.celular ?? CONFIG.whatsapp), nq = cel10(x.nequi ?? CONFIG.nequi);
+  PAGO = {
+    whatsapp: "57" + wa, telefonoVisible: wa.length===10 ? `(${wa.slice(0,3)}) ${wa.slice(3,6)}-${wa.slice(6)}` : wa,
+    titular: String(x.titular ?? CONFIG.titular), nequi: fmtCel(nq), llaveBreB: String(x.llave ?? CONFIG.llaveBreB),
+    efectivo: x.efectivo !== false, conNequi: x.conNequi !== false && !!nq, conBreB: x.conBreB !== false && !!String(x.llave ?? CONFIG.llaveBreB).trim()
+  };
+}
+ponerPago({});
 const fechaHoy = ()=>{ const d = new Date(), D = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"], M = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]; return `${D[d.getDay()]} ${d.getDate()} de ${M[d.getMonth()]}`; };
 const $ = id => document.getElementById(id);
 const escH = t => String(t??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -340,7 +354,7 @@ function pintarFecha(){
   } else { $("fecha").textContent = fechaHoy(); $("entregaInfo").hidden = true; }
 }
 pintarFecha();
-$("telTxt").textContent = CONFIG.telefonoVisible;
+$("telTxt").textContent = PAGO.telefonoVisible;
 
 /* ===== Catálogo y producto del día (lo administra el panel) ===== */
 let CAT = normalizar(CATALOGO_RESPALDO), tieneCatalogo = false, prodId = null;
@@ -354,7 +368,8 @@ function normalizar(c){
     variantes: (p.variantes||[]).filter(v=>v&&v.nombre).map(v=>({nombre:String(v.nombre), precio:Number(v.precio)||0, disponible:v.disponible!==false}))
   }));
   const horas = (Array.isArray(c?.horas) ? c.horas : []).map(h=>String(h).trim()).filter(Boolean);
-  return { marca: String(c?.marca||"Delicias Caseras"), domicilio: Math.max(0, Number(c?.domicilio)||0), productos: prods, horas: horas.length ? horas : CONFIG.horas.slice() };
+  const pagos = c?.pagos && typeof c.pagos==="object" ? c.pagos : {};
+  return { marca: String(c?.marca||"Delicias Caseras"), domicilio: Math.max(0, Number(c?.domicilio)||0), productos: prods, horas: horas.length ? horas : CONFIG.horas.slice(), pagos };
 }
 const activos = () => CAT.productos.filter(p=>p.activo && vendible(p));
 const vendible = p => p.tipo==="toppings" ? p.precios.every(x=>x>0) : p.variantes.some(v=>v.precio>0);
@@ -386,6 +401,7 @@ function aplicarCatalogo(){
   $("domTxt").textContent = CAT.domicilio ? "+" + fmt(CAT.domicilio) : "¡Gratis!";
   $("ptabs").hidden = act.length<2;
   $("ptabs").innerHTML = act.map(p=>`<button class="ptab" role="tab" type="button" data-pid="${escH(p.id)}" aria-selected="${p.id===prodId}">${escH(p.nombre)}</button>`).join("");
+  ponerPago(CAT.pagos || {}); pintarPagos();
   pintarProducto(); pintarHoras(); estadoTienda(); render();
 }
 $("ptabs").addEventListener("click", e=>{
@@ -440,8 +456,15 @@ const PAGOS = [
   {v:"Nequi", s:"transferencia"},
   {v:"Bre-B", s:"desde cualquier banco"},
 ];
-$("pagos").innerHTML = PAGOS.map((p,i)=>
-  `<label><input type="radio" name="pago" value="${p.v}" ${i===0?"checked":""}>${p.v}<small>${p.s}</small></label>`).join("");
+function pintarPagos(){
+  const antes = document.querySelector('input[name=pago]:checked')?.value;
+  let lista = PAGOS.filter(p => p.v==="Efectivo" ? PAGO.efectivo : p.v==="Nequi" ? PAGO.conNequi : PAGO.conBreB);
+  if(!lista.length) lista = [PAGOS[0]];
+  const sel = lista.some(p=>p.v===antes) ? antes : lista[0].v;
+  $("pagos").innerHTML = lista.map(p=>`<label><input type="radio" name="pago" value="${p.v}" ${p.v===sel?"checked":""}>${p.v}<small>${p.s}</small></label>`).join("");
+  $("telTxt").textContent = PAGO.telefonoVisible;
+}
+pintarPagos();
 
 function elegidos(){ return [...document.querySelectorAll("#tops input:checked")].map(x=>x.value); }
 function varElegida(){ return document.querySelector("#vars input:checked")?.value ?? null; }
@@ -555,7 +578,7 @@ $("enviar").addEventListener("click", async ()=>{
     render();
   } else {
     errorEnvio = true;
-    const wa = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(mensaje())}`;
+    const wa = `https://wa.me/${PAGO.whatsapp}?text=${encodeURIComponent(mensaje())}`;
     $("err").hidden = false;
     $("err").innerHTML = `No pudimos registrar tu pedido. Revisa tu conexión y toca <b>Confirmar pedido</b> otra vez, o <a href="${wa}" target="_blank" rel="noopener">envíalo por WhatsApp</a>.`;
     render();
@@ -568,7 +591,7 @@ const ULTIMO = "fc-ultimo", VIGENCIA = 24*3600e3;
 function leerUltimo(){ try{ const u = JSON.parse(localStorage.getItem(ULTIMO)||"null"); return u && Date.now()-u.ts < VIGENCIA ? u : null; }catch(e){ return null; } }
 function guardarUltimo(u){ try{ localStorage.setItem(ULTIMO, JSON.stringify(u)); }catch(e){} }
 function borrarUltimo(){ try{ localStorage.removeItem(ULTIMO); }catch(e){} }
-const waComprobante = p => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Hola, envío el comprobante del pedido ${p.codigo} por ${fmt(p.total)} (${p.pago}).`)}`;
+const waComprobante = p => `https://wa.me/${PAGO.whatsapp}?text=${encodeURIComponent(`Hola, envío el comprobante del pedido ${p.codigo} por ${fmt(p.total)} (${p.pago}).`)}`;
 function marcarEnviado(){ const u = leerUltimo(); if(u){ u.enviado = true; guardarUltimo(u); } pintarPendiente(); }
 function pintarPendiente(){
   const u = leerUltimo(), ver = !!u && u.cerrado && !u.enviado && u.p.pago!=="Efectivo";
@@ -580,7 +603,7 @@ $("pendWa").addEventListener("click", marcarEnviado);
 $("pendOk").onclick = ()=>{ marcarEnviado(); };
 
 function mostrarConfirmacion(p, entTxt){
-  const transf = p.pago!=="Efectivo", dato = p.pago==="Nequi" ? CONFIG.nequi : CONFIG.llaveBreB;
+  const transf = p.pago!=="Efectivo", dato = p.pago==="Nequi" ? PAGO.nequi : PAGO.llaveBreB;
   const items = p.items.map(i=>`<li><span>${i.cant} × ${escH(i.producto)} · ${escH(i.nombre)}${i.toppings.length?` <small style="color:var(--muted)">(${i.toppings.map(escH).join(", ")})</small>`:""}</span><span>${fmt(i.unit*i.cant)}</span></li>`).join("");
   $("done").innerHTML = `<div class="done-in">
     <div class="check" aria-hidden="true">✓</div>
@@ -597,7 +620,7 @@ function mostrarConfirmacion(p, entTxt){
         <summary>¿Aún no has pagado? Ver datos de ${p.pago}</summary>
         <span class="k">${p.pago==="Nequi" ? "Número Nequi" : "Llave Bre-B"}</span>
         <span class="v">${dato}</span>
-        <span class="holder">Titular: ${CONFIG.titular} · Valor: <b>${fmt(p.total)}</b></span>
+        <span class="holder">Titular: ${PAGO.titular} · Valor: <b>${fmt(p.total)}</b></span>
         <div class="row"><button class="btn btn-ghost" type="button" id="copiarDato2">Copiar ${p.pago==="Nequi"?"número":"llave"}</button><span class="copied" id="datoOk2" hidden>Copiado</span></div>
       </details>
     </div>` : `<div class="panel"><p style="margin:0">Pagas <b>${fmt(p.total)}</b> en efectivo al recibir.</p></div>`}
@@ -609,7 +632,7 @@ function mostrarConfirmacion(p, entTxt){
       <p class="entrega-info" style="margin:0">Se entrega ${escH(entTxt || entregaTexto())} · ${escH(p.hora)}</p>
       <p class="hint">Pedido ${p.codigo} · ${p.entrega==="Domicilio" ? `Domicilio en ${escH(p.direccion)}${p.barrio?", "+escH(p.barrio):""}` : "Recoges tu pedido"}</p>
     </div>
-    <p class="hint" style="text-align:center">¿Dudas? Escríbenos al ${CONFIG.telefonoVisible}.</p>
+    <p class="hint" style="text-align:center">¿Dudas? Escríbenos al ${PAGO.telefonoVisible}.</p>
     <button class="btn btn-primary" type="button" id="otro">Hacer otro pedido</button>
   </div>`;
   $("done").hidden = false; $("done").scrollTop = 0;
@@ -650,12 +673,12 @@ function render(){
   const p = pago(), box = $("payBox");
   if(p==="Efectivo"){ box.hidden = true; }
   else{
-    const dato = p==="Nequi" ? CONFIG.nequi : CONFIG.llaveBreB;
+    const dato = p==="Nequi" ? PAGO.nequi : PAGO.llaveBreB;
     box.hidden = false;
     box.innerHTML = `
       <span class="k">${p==="Nequi" ? "Número Nequi" : "Llave Bre-B"}</span>
       <span class="v" id="dato">${dato}</span>
-      <span class="holder">Titular: ${CONFIG.titular} · Valor: <b>${fmt(total)}</b></span>
+      <span class="holder">Titular: ${PAGO.titular} · Valor: <b>${fmt(total)}</b></span>
       <div class="row"><button class="btn btn-ghost" type="button" id="copiarDato">Copiar ${p==="Nequi"?"número":"llave"}</button><span class="copied" id="datoOk" hidden>Copiado</span></div>
       <ol>
         <li>Abre ${p==="Nequi" ? "Nequi" : "la app de tu banco o billetera y entra a Bre-B"}.</li>

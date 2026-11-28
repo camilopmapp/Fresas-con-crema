@@ -178,6 +178,9 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var
 .olvido{align-self:flex-start;font:inherit;font-size:14px;font-weight:700;border:0;background:transparent;color:var(--berry-deep);text-decoration:underline;cursor:pointer;padding:4px 0}
 .olvido:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
 .ok-msg{margin:0;font-size:14px;font-weight:600;color:var(--leaf)}
+.pmedios{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pmed{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.pmed b{font-size:14px}
 </style>
 </head>
 <body>
@@ -340,6 +343,21 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var
           <input type="text" id="cNuevaHora" maxlength="40" placeholder="Ej.: Noche (6 – 8 p. m.)" aria-label="Nueva hora de entrega">
           <button class="btn btn-ghost" id="cAgregarHora" type="button">+ Agregar</button>
         </div>
+      </section>
+
+      <section class="panel">
+        <h2 class="sh">Pagos y contacto</h2>
+        <p class="prep">Activa los medios de pago que aceptas. El cliente solo verá los activos.</p>
+        <div class="pmedios">
+          <div class="pmed"><b>Efectivo</b><button class="switch sm" type="button" role="switch" id="pgEfe" aria-checked="true" aria-label="Aceptar efectivo"><span></span></button></div>
+          <div class="pmed"><b>Nequi</b><button class="switch sm" type="button" role="switch" id="pgNeq" aria-checked="true" aria-label="Aceptar Nequi"><span></span></button></div>
+          <div class="pmed"><b>Bre-B</b><button class="switch sm" type="button" role="switch" id="pgBre" aria-checked="true" aria-label="Aceptar Bre-B"><span></span></button></div>
+        </div>
+        <label class="f">Número de Nequi <input type="tel" id="pgNequi" inputmode="numeric" maxlength="16" placeholder="321 573 9007"></label>
+        <label class="f">Llave Bre-B <input type="text" id="pgLlave" maxlength="60" placeholder="Celular, cédula, correo o llave alfanumérica"></label>
+        <label class="f">Nombre del titular <input type="text" id="pgTitular" maxlength="60"></label>
+        <label class="f">WhatsApp para pedidos y comprobantes <input type="tel" id="pgCel" inputmode="numeric" maxlength="16" placeholder="318 878 5621"></label>
+        <p class="prep">El cliente ve estos datos al pagar, y el botón de WhatsApp abre el chat con este número.</p>
       </section>
 
       <div class="msave">
@@ -654,7 +672,12 @@ $("tabM").onclick = ()=>mostrarTab("menu");
 const NIVELES = ["Tradicional","+1 topping","+2 toppings","+3 toppings","Super"];
 const copia = m => JSON.parse(JSON.stringify(m));
 const HORAS_INICIALES = ["Cualquier hora","Mañana (9 a. m. – 12 m.)","Tarde (2 – 6 p. m.)"];
-const conHoras = c => { if(!Array.isArray(c.horas) || !c.horas.length) c.horas = HORAS_INICIALES.slice(); return c; };
+const PAGOS_INICIALES = { celular:"3188785621", titular:"Paula Sofía Pabón Chavez", nequi:"3215739007", llave:"1060988080", efectivo:true, conNequi:true, conBreB:true };
+const conHoras = c => {
+  if(!Array.isArray(c.horas) || !c.horas.length) c.horas = HORAS_INICIALES.slice();
+  c.pagos = { ...PAGOS_INICIALES, ...(c.pagos && typeof c.pagos==="object" ? c.pagos : {}) };
+  return c;
+};
 let borrarHora = -1;
 const nuevoId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
 let catGuardado = null, catEdit = null, unsubMenu = null, sel = null, borrarTop = -1, borrarVar = -1, borrarProd = false;
@@ -736,6 +759,12 @@ function pintarCatalogo(){
     $("eBorrar").textContent = borrarProd ? "¿Eliminar? Toca otra vez" : "Eliminar este producto";
   }
   $("cMarca").value = catEdit.marca || "";
+  const pg = catEdit.pagos;
+  $("pgEfe").setAttribute("aria-checked", pg.efectivo!==false); $("pgNeq").setAttribute("aria-checked", pg.conNequi!==false); $("pgBre").setAttribute("aria-checked", pg.conBreB!==false);
+  if(document.activeElement?.id!=="pgNequi") $("pgNequi").value = pg.nequi || "";
+  if(document.activeElement?.id!=="pgLlave") $("pgLlave").value = pg.llave || "";
+  if(document.activeElement?.id!=="pgTitular") $("pgTitular").value = pg.titular || "";
+  if(document.activeElement?.id!=="pgCel") $("pgCel").value = pg.celular || "";
   $("cHoras").innerHTML = catEdit.horas.map((h,i)=>`<div class="mtop">
       <input type="text" data-h="${i}" maxlength="40" value="${esc(h)}" aria-label="Hora de entrega ${i+1}">
       <span></span>
@@ -827,6 +856,10 @@ $("mAgregar").onclick = agregarTop;
 $("mNuevo").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); agregarTop(); } });
 
 $("cMarca").addEventListener("input", e=>{ catEdit.marca = e.target.value; marcarCambios(); });
+[["pgNequi","nequi"],["pgLlave","llave"],["pgTitular","titular"],["pgCel","celular"]].forEach(([id,k])=>
+  $(id).addEventListener("input", e=>{ catEdit.pagos[k] = e.target.value; marcarCambios(); }));
+[["pgEfe","efectivo"],["pgNeq","conNequi"],["pgBre","conBreB"]].forEach(([id,k])=>
+  $(id).addEventListener("click", ()=>{ catEdit.pagos[k] = !(catEdit.pagos[k]!==false); repintar(); }));
 $("cHoras").addEventListener("input", e=>{ const i = e.target.dataset.h; if(i!==undefined){ catEdit.horas[+i] = e.target.value; marcarCambios(); } });
 $("cHoras").addEventListener("click", e=>{
   const d = e.target.closest("[data-hdel]"); if(!d) return; const i = +d.dataset.hdel;
@@ -853,7 +886,16 @@ $("mGuardar").onclick = async ()=>{
     precios:(p.precios||[0,0,0,0,0]).map(x=>Math.round(Number(x)||0)),
     variantes:(p.variantes||[]).map(v=>({nombre:v.nombre.trim(), precio:Math.round(Number(v.precio)||0), disponible:!!v.disponible})) });
   const c = { marca:(catEdit.marca||"").trim() || "Delicias Caseras", domicilio:Math.round(catEdit.domicilio||0), productos:catEdit.productos.map(limpio),
-    horas:(catEdit.horas||[]).map(h=>String(h).trim()) };
+    horas:(catEdit.horas||[]).map(h=>String(h).trim()),
+    pagos:(pg=>({ celular:String(pg.celular||"").replace(/\D/g,"").replace(/^57(?=\d{10}$)/,""), titular:String(pg.titular||"").trim(),
+      nequi:String(pg.nequi||"").replace(/\D/g,"").replace(/^57(?=\d{10}$)/,""), llave:String(pg.llave||"").trim(),
+      efectivo:pg.efectivo!==false, conNequi:pg.conNequi!==false, conBreB:pg.conBreB!==false }))(catEdit.pagos||{}) };
+  { const g = c.pagos, msg = t => { $("mMsg").textContent = t; };
+    if(!g.efectivo && !g.conNequi && !g.conBreB) return msg("Activa al menos un medio de pago.");
+    if(g.celular.length!==10) return msg("El WhatsApp debe tener 10 dígitos, ej. 318 878 5621.");
+    if(g.conNequi && g.nequi.length!==10) return msg("El número de Nequi debe tener 10 dígitos.");
+    if(g.conBreB && !g.llave) return msg("Escribe la llave Bre-B o desactiva Bre-B.");
+    if((g.conNequi || g.conBreB) && !g.titular) return msg("Escribe el nombre del titular de la cuenta."); }
   if(c.horas.some(h=>!h)) return (()=>{ $("mMsg").textContent = "Hay una hora de entrega vacía. Escríbela o quítala."; })();
   if(!c.horas.length) c.horas = HORAS_INICIALES.slice();
   const error = (msg, id) => { $("mMsg").textContent = msg; if(id){ sel = id; repintar(); } };
