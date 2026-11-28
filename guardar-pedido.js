@@ -9,8 +9,8 @@ if (firebaseConfig) {
 
   // Abierto / cerrado: si no se puede leer, la página queda abierta para no bloquear ventas.
   onSnapshot(doc(db, "config", "tienda"),
-    snap => window.ponerTienda?.(snap.exists() ? snap.data().abierto !== false : true),
-    () => window.ponerTienda?.(true));
+    snap => window.ponerTienda?.(snap.exists() ? snap.data().abierto !== false : true, snap.exists() ? (snap.data().entrega || "") : ""),
+    () => window.ponerTienda?.(true, ""));
 
   // Catálogo de productos (nuevo). Si aún no existe, se usa el menú anterior de fresas.
   onSnapshot(doc(db, "config", "catalogo"), snap => { if (snap.exists()) window.ponerCatalogo?.(snap.data()); }, () => {});

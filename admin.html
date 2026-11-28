@@ -167,6 +167,14 @@ label.f .opt{font-weight:400;color:var(--muted)}
 select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px;width:100%}
 #eTop,#eVar{display:flex;flex-direction:column;gap:8px}
 #eTop[hidden],#eVar[hidden]{display:none}
+.entr{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.entr-t b{display:block;font-family:var(--font-display);font-weight:600;font-size:16px}
+.entr-t small{display:block;color:var(--muted);font-size:13px}
+.entr-b{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip.otra{position:relative;display:inline-flex;align-items:center;gap:6px}
+.chip.otra input{border:0;background:transparent;color:inherit;font:inherit;padding:0;width:auto;max-width:9.5em}
+.chip.otra:has(input:focus-visible){outline:3px solid var(--berry);outline-offset:2px}
+.oh small.ent{display:block;color:var(--ink);font-weight:700}
 </style>
 </head>
 <body>
@@ -190,6 +198,14 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var
     <div class="shop" id="shop">
       <div><b id="shopT">Tienda abierta</b><small id="shopS">Los clientes pueden hacer pedidos.</small></div>
       <button class="switch" id="shopBtn" type="button" role="switch" aria-checked="true" aria-labelledby="shopT"><span></span></button>
+    </div>
+    <div class="entr">
+      <div class="entr-t"><b>Fecha de entrega</b><small id="entrS">Hoy, el mismo día</small></div>
+      <div class="entr-b" role="group" aria-label="Fecha de entrega">
+        <button class="chip" type="button" data-ent="hoy" aria-pressed="true">Hoy</button>
+        <button class="chip" type="button" data-ent="manana" aria-pressed="false">Mañana</button>
+        <label class="chip otra">Otra fecha <input type="date" id="entrFecha" aria-label="Otra fecha de entrega"></label>
+      </div>
     </div>
     <div class="tabs" role="tablist" aria-label="Secciones">
       <button class="tab" role="tab" id="tabP" aria-selected="true" aria-controls="vPedidos" type="button">Pedidos</button>
@@ -307,11 +323,18 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var
       </section>
 
       <section class="panel">
-        <h2 class="sh">Nombre de la página y domicilio</h2>
+        <h2 class="sh">Página, domicilio y horas</h2>
         <label class="f">Nombre de la página <input type="text" id="cMarca" maxlength="40"></label>
         <p class="prep">Es el título grande que ven los clientes y el nombre de la pestaña del navegador.</p>
         <label class="f">Valor del domicilio <span class="money"><span>$</span><input type="number" id="mDom" min="0" step="500" inputmode="numeric"></span></label>
         <p class="prep">Escribe 0 para que el cliente vea <b>domicilio gratis</b>.</p>
+        <h3 class="sh3">Horas de entrega</h3>
+        <p class="prep">Las opciones que el cliente puede elegir. La primera aparece marcada.</p>
+        <div id="cHoras" class="mtops"></div>
+        <div class="madd">
+          <input type="text" id="cNuevaHora" maxlength="40" placeholder="Ej.: Noche (6 – 8 p. m.)" aria-label="Nueva hora de entrega">
+          <button class="btn btn-ghost" id="cAgregarHora" type="button">+ Agregar</button>
+        </div>
       </section>
 
       <div class="msave">
@@ -372,7 +395,29 @@ onAuthStateChanged(auth, user=>{
 });
 
 /* ===== Abierto / cerrado ===== */
-let tiendaAbierta = true, unsubTienda = null;
+let tiendaAbierta = true, unsubTienda = null, entregaISO = "";
+const isoDe = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const DIAS_L = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"], MESES_L = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const largaDe = iso => { const [y,m,d] = iso.split("-").map(Number), f = new Date(y,m-1,d); return `${DIAS_L[f.getDay()]} ${d} de ${MESES_L[m-1]}`; };
+function pintarEntrega(){
+  const hoy = isoDe(new Date()), man = isoDe(new Date(Date.now()+864e5));
+  const otro = entregaISO && entregaISO > hoy;
+  const modo = !otro ? "hoy" : entregaISO===man ? "manana" : "otra";
+  document.querySelectorAll("[data-ent]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.ent===modo));
+  document.querySelector(".chip.otra").setAttribute("aria-pressed", modo==="otra");
+  $("entrFecha").min = man; $("entrFecha").value = modo==="otra" ? entregaISO : "";
+  $("entrS").textContent = otro ? `Los clientes ven: «Pide hoy · Entrega el ${largaDe(entregaISO)}»` : "Hoy, el mismo día";
+  if(entregaISO && !otro) $("entrS").textContent += " (la fecha guardada ya pasó)";
+}
+async function guardarEntrega(iso){
+  try{ await setDoc(doc(db,"config","tienda"), { abierto: tiendaAbierta, entrega: iso }); entregaISO = iso; pintarEntrega(); }
+  catch(err){ console.error(err); $("entrS").textContent = "No se pudo cambiar. Revisa la conexión."; }
+}
+document.querySelector(".entr-b").addEventListener("click", e=>{
+  const b = e.target.closest("[data-ent]"); if(!b) return;
+  guardarEntrega(b.dataset.ent==="hoy" ? "" : isoDe(new Date(Date.now()+864e5)));
+});
+$("entrFecha").addEventListener("change", e=>{ if(e.target.value) guardarEntrega(e.target.value); });
 function pintarTienda(){
   $("shop").classList.toggle("off", !tiendaAbierta);
   $("shopBtn").setAttribute("aria-checked", tiendaAbierta);
@@ -381,13 +426,13 @@ function pintarTienda(){
 }
 function escucharTienda(){
   if(unsubTienda) return;
-  unsubTienda = onSnapshot(doc(db,"config","tienda"), s=>{ tiendaAbierta = s.exists() ? s.data().abierto !== false : true; pintarTienda(); },
+  unsubTienda = onSnapshot(doc(db,"config","tienda"), s=>{ tiendaAbierta = s.exists() ? s.data().abierto !== false : true; entregaISO = s.exists() ? (s.data().entrega || "") : ""; pintarTienda(); pintarEntrega(); },
     err=>{ console.error(err); $("shopS").textContent = "No se pudo leer el estado. Revisa que las reglas estén publicadas."; });
 }
 $("shopBtn").onclick = async ()=>{
   const b = $("shopBtn"), nuevo = !tiendaAbierta;
   b.disabled = true;
-  try{ await setDoc(doc(db,"config","tienda"), { abierto: nuevo }); tiendaAbierta = nuevo; pintarTienda(); }
+  try{ await setDoc(doc(db,"config","tienda"), { abierto: nuevo, entrega: entregaISO }); tiendaAbierta = nuevo; pintarTienda(); }
   catch(err){ console.error(err); $("shopS").textContent = "No se pudo cambiar. Revisa la conexión o que las reglas estén publicadas."; }
   b.disabled = false;
 };
@@ -438,7 +483,7 @@ function pintarLista(){
     const cel = String(p.celular||"");
     const sig = p.estado==="nuevo" ? ["pagado","Marcar pagado"] : p.estado==="pagado" ? ["entregado","Marcar entregado"] : null;
     return `<article class="order" data-e="${p.estado}">
-      <div class="oh"><div><h3>${esc(p.nombre)}</h3><small>${esc(p.codigo)} · ${hora} · entrega ${esc(p.hora)}</small></div><span class="pill">${ESTADOS[p.estado]||esc(p.estado)}</span></div>
+      <div class="oh"><div><h3>${esc(p.nombre)}</h3><small>${esc(p.codigo)} · pedido ${hora}</small><small class="ent">🗓️ Entrega ${p.fechaEntrega?esc(p.fechaEntrega)+" · ":""}${esc(p.hora)}</small></div><span class="pill">${ESTADOS[p.estado]||esc(p.estado)}</span></div>
       <ul class="items">${items}</ul>
       <div class="meta">${dir}<span>💳 <b>${esc(p.pago)}</b> · 📱 ${esc(cel)}</span>${p.notas?`<span>📝 ${esc(p.notas)}</span>`:""}</div>
       <div class="total"><span style="color:var(--muted);font-size:14px">${p.domicilio?`Incluye domicilio ${fmt(p.domicilio)}`:""}</span><b>${fmt(p.total)}</b></div>
@@ -584,6 +629,9 @@ $("tabM").onclick = ()=>mostrarTab("menu");
 /* ===== Productos ===== */
 const NIVELES = ["Tradicional","+1 topping","+2 toppings","+3 toppings","Super"];
 const copia = m => JSON.parse(JSON.stringify(m));
+const HORAS_INICIALES = ["Cualquier hora","Mañana (9 a. m. – 12 m.)","Tarde (2 – 6 p. m.)"];
+const conHoras = c => { if(!Array.isArray(c.horas) || !c.horas.length) c.horas = HORAS_INICIALES.slice(); return c; };
+let borrarHora = -1;
 const nuevoId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
 let catGuardado = null, catEdit = null, unsubMenu = null, sel = null, borrarTop = -1, borrarVar = -1, borrarProd = false;
 
@@ -609,14 +657,14 @@ async function catalogoInicial(){
 function escucharMenu(){
   if(unsubMenu) return;
   unsubMenu = onSnapshot(doc(db,"config","catalogo"), async s=>{
-    const c = s.exists() ? s.data() : await catalogoInicial();
+    const c = conHoras(s.exists() ? s.data() : await catalogoInicial());
     const sinCambios = !catEdit || JSON.stringify(catEdit)===JSON.stringify(catGuardado);
     catGuardado = copia(c);
     $("pMarca").textContent = c.marca || "Delicias Caseras";
     if(sinCambios){ catEdit = copia(c); pintarCatalogo(); } else marcarCambios();
     if(!s.exists()) $("mMsg").textContent = "Este es el catálogo inicial. Revisa los precios y toca Guardar cambios para activarlo.";
   }, async err=>{ console.error(err); $("mMsg").textContent = "No se pudo leer el catálogo. Revisa la conexión.";
-    if(!catEdit){ catGuardado = await catalogoInicial(); catEdit = copia(catGuardado); pintarCatalogo(); } });
+    if(!catEdit){ catGuardado = conHoras(await catalogoInicial()); catEdit = copia(catGuardado); pintarCatalogo(); } });
 }
 function marcarCambios(){
   const cambio = JSON.stringify(catEdit)!==JSON.stringify(catGuardado);
@@ -664,6 +712,11 @@ function pintarCatalogo(){
     $("eBorrar").textContent = borrarProd ? "¿Eliminar? Toca otra vez" : "Eliminar este producto";
   }
   $("cMarca").value = catEdit.marca || "";
+  $("cHoras").innerHTML = catEdit.horas.map((h,i)=>`<div class="mtop">
+      <input type="text" data-h="${i}" maxlength="40" value="${esc(h)}" aria-label="Hora de entrega ${i+1}">
+      <span></span>
+      <button class="mdel${borrarHora===i?" sure":""}" type="button" data-hdel="${i}">${borrarHora===i?"¿Quitar?":"Quitar"}</button>
+    </div>`).join("");
   $("mDom").value = catEdit.domicilio;
   marcarCambios();
 }
@@ -750,8 +803,24 @@ $("mAgregar").onclick = agregarTop;
 $("mNuevo").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); agregarTop(); } });
 
 $("cMarca").addEventListener("input", e=>{ catEdit.marca = e.target.value; marcarCambios(); });
+$("cHoras").addEventListener("input", e=>{ const i = e.target.dataset.h; if(i!==undefined){ catEdit.horas[+i] = e.target.value; marcarCambios(); } });
+$("cHoras").addEventListener("click", e=>{
+  const d = e.target.closest("[data-hdel]"); if(!d) return; const i = +d.dataset.hdel;
+  if(catEdit.horas.length<=1){ $("mMsg").textContent = "Debe quedar al menos una hora de entrega."; return; }
+  if(borrarHora!==i){ confirmarEn(()=>borrarHora=i, ()=>{ if(borrarHora===i) borrarHora=-1; }); return; }
+  catEdit.horas.splice(i,1); borrarHora = -1; repintar();
+});
+const agregarHora = ()=>{
+  const n = $("cNuevaHora").value.trim();
+  if(!n){ $("mMsg").textContent = "Escribe la hora o franja."; return; }
+  if(catEdit.horas.some(h=>h.trim().toLowerCase()===n.toLowerCase())){ $("mMsg").textContent = `«${n}» ya está en la lista.`; return; }
+  if(catEdit.horas.length>=12){ $("mMsg").textContent = "Máximo 12 horas de entrega."; return; }
+  catEdit.horas.push(n); $("cNuevaHora").value = ""; repintar();
+};
+$("cAgregarHora").onclick = agregarHora;
+$("cNuevaHora").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); agregarHora(); } });
 $("mDom").addEventListener("input", e=>{ catEdit.domicilio = Math.max(0, Math.round(Number(e.target.value)||0)); marcarCambios(); });
-$("mDeshacer").onclick = ()=>{ catEdit = copia(catGuardado); if(sel && !prodSel()) sel = null; borrarTop = borrarVar = -1; borrarProd = false; repintar(); $("mMsg").textContent = ""; };
+$("mDeshacer").onclick = ()=>{ borrarHora = -1; catEdit = copia(catGuardado); if(sel && !prodSel()) sel = null; borrarTop = borrarVar = -1; borrarProd = false; repintar(); $("mMsg").textContent = ""; };
 
 $("mGuardar").onclick = async ()=>{
   const limpio = p => ({ id:p.id, nombre:p.nombre.trim(), eslogan:(p.eslogan||"").trim(), descripcion:(p.descripcion||"").trim(), unidad:(p.unidad||"").trim()||"unidad",
@@ -759,7 +828,10 @@ $("mGuardar").onclick = async ()=>{
     toppings:(p.toppings||[]).map(t=>({nombre:t.nombre.trim(), disponible:!!t.disponible})),
     precios:(p.precios||[0,0,0,0,0]).map(x=>Math.round(Number(x)||0)),
     variantes:(p.variantes||[]).map(v=>({nombre:v.nombre.trim(), precio:Math.round(Number(v.precio)||0), disponible:!!v.disponible})) });
-  const c = { marca:(catEdit.marca||"").trim() || "Delicias Caseras", domicilio:Math.round(catEdit.domicilio||0), productos:catEdit.productos.map(limpio) };
+  const c = { marca:(catEdit.marca||"").trim() || "Delicias Caseras", domicilio:Math.round(catEdit.domicilio||0), productos:catEdit.productos.map(limpio),
+    horas:(catEdit.horas||[]).map(h=>String(h).trim()) };
+  if(c.horas.some(h=>!h)) return (()=>{ $("mMsg").textContent = "Hay una hora de entrega vacía. Escríbela o quítala."; })();
+  if(!c.horas.length) c.horas = HORAS_INICIALES.slice();
   const error = (msg, id) => { $("mMsg").textContent = msg; if(id){ sel = id; repintar(); } };
   const nombresP = c.productos.map(p=>p.nombre.toLowerCase());
   if(c.productos.some(p=>!p.nombre)) return error("Hay un producto sin nombre.", c.productos.find(p=>!p.nombre).id);
@@ -904,7 +976,7 @@ $("excel").onclick = async ()=>{
     ps.forEach(p=>{
       const c = p.creado?.toDate ? p.creado.toDate() : null;
       const vasos = (p.items||[]).reduce((s,i)=>s+i.cant,0);
-      filasP.push({"Código":p.codigo,"Fecha":c?fecha(c):"","Hora":c?horaTxt(c):"","Cliente":p.nombre,"Celular":p.celular,"Entrega":p.entrega,"Dirección":p.direccion,"Barrio":p.barrio,"Hora deseada":p.hora,"Pago":p.pago,"Estado":ESTADOS[p.estado]||p.estado,"Unidades":vasos,"Subtotal":p.subtotal,"Domicilio":p.domicilio,"Total":p.total,"Notas":p.notas});
+      filasP.push({"Código":p.codigo,"Fecha":c?fecha(c):"","Hora":c?horaTxt(c):"","Cliente":p.nombre,"Celular":p.celular,"Entrega":p.entrega,"Dirección":p.direccion,"Barrio":p.barrio,"Fecha de entrega":p.fechaEntrega||"","Hora de entrega":p.hora,"Pago":p.pago,"Estado":ESTADOS[p.estado]||p.estado,"Unidades":vasos,"Subtotal":p.subtotal,"Domicilio":p.domicilio,"Total":p.total,"Notas":p.notas});
       (p.items||[]).forEach(i=>filasD.push({"Código":p.codigo,"Fecha":c?fecha(c):"","Cliente":p.nombre,"Producto":prodItem(i),"Opción":i.nombre,"Toppings":i.toppings.join(", ")||"Ninguno","Cantidad":i.cant,"Precio unitario":i.unit,"Total":i.unit*i.cant,"Estado":ESTADOS[p.estado]||p.estado}));
     });
 
@@ -944,7 +1016,7 @@ $("excel").onclick = async ()=>{
       }
       return ws;
     };
-    XLSX.utils.book_append_sheet(wb, hoja(filasP,[9,11,7,22,12,10,26,14,16,9,10,6,10,10,10,30],(r,c)=>r>0&&c>=12&&c<=14), "Pedidos");
+    XLSX.utils.book_append_sheet(wb, hoja(filasP,[9,11,7,22,12,10,26,14,24,22,9,10,9,10,10,10,30],(r,c)=>r>0&&c>=13&&c<=15), "Pedidos");
     XLSX.utils.book_append_sheet(wb, hoja(filasD,[9,11,22,18,14,30,9,15,10,10],(r,c)=>r>0&&(c===7||c===8)), "Detalle");
     XLSX.utils.book_append_sheet(wb, hoja(R,[36,12,10,12],(r,c)=>dinero.has(r+":"+c)), "Resumen");
     XLSX.writeFile(wb, `pedidos-fresas_${a}${a!==b?"_a_"+b:""}.xlsx`);

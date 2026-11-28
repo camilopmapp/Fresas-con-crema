@@ -47,6 +47,7 @@ header.hero{position:relative;overflow:hidden;text-align:center;display:flex;fle
 .prodline{margin:6px 0 0;font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1.1;color:var(--berry-deep);text-wrap:balance}
 .prodline:empty{display:none}
 .hero .slogan{font-size:15px;font-weight:600;color:var(--muted);margin-top:2px}
+.entrega-info{margin:-6px 0 0;font-size:14px;font-weight:700;color:var(--leaf)}
 .date{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;background:var(--berry);color:#fff;font-family:var(--font-display);font-weight:600;font-size:14px}
 .eyebrow{font-family:var(--font-display);font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--berry-deep)}
 .script{font-family:var(--font-script);font-size:68px;line-height:.9;color:var(--berry);font-weight:400;margin-top:-2px}
@@ -232,7 +233,8 @@ footer{text-align:center;color:var(--muted);font-size:13px}
         <label class="f">Dirección <input type="text" id="dir" autocomplete="street-address" placeholder="Calle 5 # 10-20, apto 201"></label>
         <label class="f">Barrio <input type="text" id="barrio" placeholder="Barrio"></label>
       </div>
-      <label class="f">Hora aproximada <select id="hora"></select></label>
+      <label class="f">Hora de entrega <select id="hora"></select></label>
+      <p class="entrega-info" id="entregaInfo" hidden></p>
       <label class="f">Notas <span class="opt">(opcional)</span><textarea id="notas" placeholder="Ej.: entregar en portería, sin chantilly…"></textarea></label>
     </form>
   </section>
@@ -264,7 +266,7 @@ footer{text-align:center;color:var(--muted);font-size:13px}
 const CONFIG = {
   whatsapp: "573188785621",            // 57 + celular, sin espacios
   telefonoVisible: "(318) 878-5621",
-  horas: ["Lo antes posible","2:00 p. m.","3:00 p. m.","4:00 p. m.","5:00 p. m.","6:00 p. m."],
+  horas: ["Cualquier hora","Mañana (9 a. m. – 12 m.)","Tarde (2 – 6 p. m.)"],   // franjas de respaldo; se editan en el panel
   titular: "Paula Sofía Pabón Chavez", // nombre que verá el cliente al pagar
   nequi: "321 573 9007",
   llaveBreB: "1060988080",            // su llave Bre-B
@@ -295,7 +297,20 @@ let cant = 1, cart = [];
 const nuevoCodigo = ()=>"FC-" + Math.random().toString(36).slice(2,6).padEnd(4,"0").toUpperCase();
 let codigo = nuevoCodigo();
 
-$("fecha").textContent = fechaHoy();
+/* ===== Fecha de entrega (la fija el panel) ===== */
+const DIAS_L = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"], MESES_L = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const fechaLarga = iso => { const [y,m,d] = iso.split("-").map(Number), f = new Date(y,m-1,d); return `${DIAS_L[f.getDay()]} ${d} de ${MESES_L[m-1]}`; };
+let entregaISO = "";   // "" = el mismo día
+const entregaOtroDia = () => !!entregaISO && entregaISO > hoyISO();
+const entregaTexto = () => entregaOtroDia() ? fechaLarga(entregaISO) : "hoy, " + fechaLarga(hoyISO());
+function pintarFecha(){
+  if(entregaOtroDia()){
+    $("fecha").textContent = `Pide hoy · Entrega el ${fechaLarga(entregaISO)}`;
+    $("entregaInfo").textContent = `Tu pedido se entrega el ${fechaLarga(entregaISO)}.`; $("entregaInfo").hidden = false;
+  } else { $("fecha").textContent = fechaHoy(); $("entregaInfo").hidden = true; }
+}
+pintarFecha();
 $("telTxt").textContent = CONFIG.telefonoVisible;
 
 /* ===== Catálogo y producto del día (lo administra el panel) ===== */
@@ -309,7 +324,8 @@ function normalizar(c){
     precios: Array.isArray(p.precios) && p.precios.length===5 ? p.precios.map(Number) : [0,0,0,0,0],
     variantes: (p.variantes||[]).filter(v=>v&&v.nombre).map(v=>({nombre:String(v.nombre), precio:Number(v.precio)||0, disponible:v.disponible!==false}))
   }));
-  return { marca: String(c?.marca||"Delicias Caseras"), domicilio: Math.max(0, Number(c?.domicilio)||0), productos: prods };
+  const horas = (Array.isArray(c?.horas) ? c.horas : []).map(h=>String(h).trim()).filter(Boolean);
+  return { marca: String(c?.marca||"Delicias Caseras"), domicilio: Math.max(0, Number(c?.domicilio)||0), productos: prods, horas: horas.length ? horas : CONFIG.horas.slice() };
 }
 const activos = () => CAT.productos.filter(p=>p.activo && vendible(p));
 const vendible = p => p.tipo==="toppings" ? p.precios.every(x=>x>0) : p.variantes.some(v=>v.precio>0);
@@ -341,7 +357,7 @@ function aplicarCatalogo(){
   $("domTxt").textContent = CAT.domicilio ? "+" + fmt(CAT.domicilio) : "¡Gratis!";
   $("ptabs").hidden = act.length<2;
   $("ptabs").innerHTML = act.map(p=>`<button class="ptab" role="tab" type="button" data-pid="${escH(p.id)}" aria-selected="${p.id===prodId}">${escH(p.nombre)}</button>`).join("");
-  pintarProducto(); estadoTienda(); render();
+  pintarProducto(); pintarHoras(); estadoTienda(); render();
 }
 $("ptabs").addEventListener("click", e=>{
   const b = e.target.closest("[data-pid]"); if(!b || b.dataset.pid===prodId) return;
@@ -383,7 +399,12 @@ function pintarProducto(){
   refreshBuilder();
 }
 
-$("hora").innerHTML = CONFIG.horas.map(h=>`<option>${h}</option>`).join("");
+function pintarHoras(){
+  const lista = CAT.horas.length ? CAT.horas : CONFIG.horas, antes = $("hora").value;
+  $("hora").innerHTML = lista.map(h=>`<option>${escH(h)}</option>`).join("");
+  if(lista.includes(antes)) $("hora").value = antes;
+}
+pintarHoras();
 
 const PAGOS = [
   {v:"Efectivo", s:"al recibir"},
@@ -452,7 +473,7 @@ function mensaje(){
   L.push(`Celular: ${$("cel").value.trim()}`);
   L.push(`Entrega: ${entrega()}`);
   if(entrega()==="Domicilio") L.push(`Dirección: ${$("dir").value.trim()}, barrio ${$("barrio").value.trim()}`);
-  L.push(`Hora: ${$("hora").value}`);
+  L.push(`Entrega: ${entregaTexto()} · ${$("hora").value}`);
   L.push(`Pago: ${pago()}${pago()!=="Efectivo" ? " (envío el comprobante en este chat)" : ""}`);
   if($("notas").value.trim()) L.push(`Notas: ${$("notas").value.trim()}`);
   return L.join("\n");
@@ -464,7 +485,7 @@ function pedidoData(){
     codigo, fechaVenta: fechaHoy(),
     nombre: $("nombre").value.trim().slice(0,80), celular: $("cel").value.replace(/\D/g,"").slice(0,20),
     entrega: entrega(), direccion: esDom ? $("dir").value.trim().slice(0,160) : "", barrio: esDom ? $("barrio").value.trim().slice(0,80) : "",
-    hora: $("hora").value, pago: pago(), notas: $("notas").value.trim().slice(0,500),
+    hora: $("hora").value, fechaEntrega: entregaOtroDia() ? fechaLarga(entregaISO) : fechaLarga(hoyISO()), pago: pago(), notas: $("notas").value.trim().slice(0,500),
     items: cart.map(i=>({producto:i.producto, cant:i.cant, nombre:i.nombre, toppings:i.toppings, unit:i.unit})),
     subtotal: sub, domicilio: dom, total
   };
@@ -479,7 +500,7 @@ function estadoTienda(){
   else { $("cerradoT").textContent = "Pronto anunciaremos la próxima venta"; $("cerradoS").textContent = "Por ahora no hay productos a la venta."; }
   if(!enviando) $("enviar").textContent = ok ? "Confirmar pedido" : "Cerrado hoy";
 }
-window.ponerTienda = a => { abierto = a; estadoTienda(); render(); };
+window.ponerTienda = (a, entrega) => { abierto = a; entregaISO = typeof entrega==="string" ? entrega : ""; pintarFecha(); estadoTienda(); render(); };
 const esperar = ms => new Promise((_,rej)=>setTimeout(()=>rej(new Error("tiempo")), ms));
 async function guardarListo(){
   for(let i=0;i<50 && !window.guardarPedido;i++) await new Promise(r=>setTimeout(r,100));
@@ -524,7 +545,8 @@ function mostrarConfirmacion(p){
         ${p.entrega==="Domicilio"?`<li><span>Domicilio</span><span>${p.domicilio?fmt(p.domicilio):"Gratis"}</span></li>`:""}
         <li class="tt"><span>Total</span><span>${fmt(p.total)}</span></li>
       </ul>
-      <p class="hint">Pedido ${p.codigo} · ${p.entrega==="Domicilio" ? `Entrega en ${escH(p.direccion)}${p.barrio?", "+escH(p.barrio):""}` : "Recoges tu pedido"} · ${escH(p.hora)}</p>
+      <p class="entrega-info" style="margin:0">Entrega: ${escH(p.fechaEntrega)} · ${escH(p.hora)}</p>
+      <p class="hint">Pedido ${p.codigo} · ${p.entrega==="Domicilio" ? `Domicilio en ${escH(p.direccion)}${p.barrio?", "+escH(p.barrio):""}` : "Recoges tu pedido"}</p>
     </div>
     ${transf ? `<div class="pay">
       <span class="k">${p.pago==="Nequi" ? "Número Nequi" : "Llave Bre-B"}</span>
