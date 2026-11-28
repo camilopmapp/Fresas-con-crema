@@ -33,6 +33,7 @@ jobs:
           if [ -z "$CLAVE" ]; then echo "::error::Falta el secreto FIREBASE_SERVICE_ACCOUNT"; exit 1; fi
           printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/clave.json" >> "$GITHUB_ENV"
+          node -e 'const k=require(process.argv[1]); console.log("Cuenta:", k.client_email, "| Proyecto:", k.project_id)' "$RUNNER_TEMP/clave.json"
 
       - name: Publicar reglas
         run: npx --yes firebase-tools@13.29.1 deploy --only firestore:rules --project fresas-con-crema-f6fec --non-interactive
