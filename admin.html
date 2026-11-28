@@ -175,6 +175,9 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var
 .chip.otra input{border:0;background:transparent;color:inherit;font:inherit;padding:0;width:auto;max-width:9.5em}
 .chip.otra:has(input:focus-visible){outline:3px solid var(--berry);outline-offset:2px}
 .oh small.ent{display:block;color:var(--ink);font-weight:700}
+.olvido{align-self:flex-start;font:inherit;font-size:14px;font-weight:700;border:0;background:transparent;color:var(--berry-deep);text-decoration:underline;cursor:pointer;padding:4px 0}
+.olvido:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.ok-msg{margin:0;font-size:14px;font-weight:600;color:var(--leaf)}
 </style>
 </head>
 <body>
@@ -192,6 +195,8 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var
     <label class="f">Contraseña <input type="password" id="clave" autocomplete="current-password" required></label>
     <button class="btn btn-primary" type="submit" id="entrar">Entrar</button>
     <p class="err" id="loginErr" hidden></p>
+    <button class="olvido" id="olvido" type="button">¿Olvidaste tu contraseña?</button>
+    <p class="ok-msg" id="olvidoMsg" role="status" hidden></p>
   </form>
 
   <main id="app" hidden style="display:flex;flex-direction:column;gap:14px">
@@ -356,7 +361,7 @@ if(!firebaseConfig){ $("sinConfig").hidden = false; throw new Error("Sin configu
 
 const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 const { initializeApp } = await import(`${base}/firebase-app.js`);
-const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } = await import(`${base}/firebase-auth.js`);
+const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence } = await import(`${base}/firebase-auth.js`);
 const { getFirestore, collection, query, where, orderBy, onSnapshot, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, Timestamp } = await import(`${base}/firebase-firestore.js`);
 
 const app = initializeApp(firebaseConfig);
@@ -378,6 +383,24 @@ $("chips").onclick = e=>{
 const hoy = new Date(); hoy.setMinutes(hoy.getMinutes()-hoy.getTimezoneOffset());
 $("dia").value = hoy.toISOString().slice(0,10);
 $("dia").onchange = escuchar;
+
+auth.languageCode = "es";
+$("olvido").onclick = async ()=>{
+  const email = $("email").value.trim(), msg = $("olvidoMsg");
+  $("loginErr").hidden = true;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.hidden = true; $("loginErr").textContent = "Escribe arriba el correo con el que entras al panel y vuelve a tocar «¿Olvidaste tu contraseña?»."; $("loginErr").hidden = false; $("email").focus(); return; }
+  const b = $("olvido"); b.disabled = true;
+  try{
+    await sendPasswordResetEmail(auth, email);
+    msg.textContent = `Si ${email} tiene acceso al panel, te llegará un correo con un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.`;
+    msg.hidden = false;
+  }catch(err){
+    console.error(err);
+    if(err && err.code==="auth/user-not-found"){ msg.textContent = `Si ${email} tiene acceso al panel, te llegará un correo con un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.`; msg.hidden = false; }
+    else { $("loginErr").textContent = err && err.code==="auth/too-many-requests" ? "Demasiados intentos. Espera unos minutos y vuelve a intentarlo." : "No se pudo enviar el correo. Revisa la conexión e intenta de nuevo."; $("loginErr").hidden = false; }
+  }
+  b.disabled = false;
+};
 
 $("login").onsubmit = async e=>{
   e.preventDefault(); $("loginErr").hidden = true; $("entrar").disabled = true;
