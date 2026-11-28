@@ -302,12 +302,20 @@ const DIAS_L = ["domingo","lunes","martes","miércoles","jueves","viernes","sáb
 const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const fechaLarga = iso => { const [y,m,d] = iso.split("-").map(Number), f = new Date(y,m-1,d); return `${DIAS_L[f.getDay()]} ${d} de ${MESES_L[m-1]}`; };
 let entregaISO = "";   // "" = el mismo día
+const mananaISO = () => { const d = new Date(Date.now()+864e5); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const entregaOtroDia = () => !!entregaISO && entregaISO > hoyISO();
-const entregaTexto = () => entregaOtroDia() ? fechaLarga(entregaISO) : "hoy, " + fechaLarga(hoyISO());
+const entregaEsHoy = () => !!entregaISO && entregaISO === hoyISO();
+// "mañana, domingo 29 de noviembre" · "hoy, sábado 28 de noviembre" · "el lunes 30 de noviembre"
+const entregaTexto = () => entregaOtroDia()
+  ? (entregaISO===mananaISO() ? `mañana, ${fechaLarga(entregaISO)}` : `el ${fechaLarga(entregaISO)}`)
+  : `hoy, ${fechaLarga(hoyISO())}`;
 function pintarFecha(){
   if(entregaOtroDia()){
-    $("fecha").textContent = `Pide hoy · Entrega el ${fechaLarga(entregaISO)}`;
-    $("entregaInfo").textContent = `Tu pedido se entrega el ${fechaLarga(entregaISO)}.`; $("entregaInfo").hidden = false;
+    $("fecha").textContent = `Pide hoy · Se entrega ${entregaTexto()}`;
+    $("entregaInfo").textContent = `Tu pedido se entrega ${entregaTexto()}.`; $("entregaInfo").hidden = false;
+  } else if(entregaEsHoy()){
+    $("fecha").textContent = `Se entrega ${entregaTexto()}`;
+    $("entregaInfo").textContent = `Tu pedido se entrega ${entregaTexto()}.`; $("entregaInfo").hidden = false;
   } else { $("fecha").textContent = fechaHoy(); $("entregaInfo").hidden = true; }
 }
 pintarFecha();
@@ -545,7 +553,7 @@ function mostrarConfirmacion(p){
         ${p.entrega==="Domicilio"?`<li><span>Domicilio</span><span>${p.domicilio?fmt(p.domicilio):"Gratis"}</span></li>`:""}
         <li class="tt"><span>Total</span><span>${fmt(p.total)}</span></li>
       </ul>
-      <p class="entrega-info" style="margin:0">Entrega: ${escH(p.fechaEntrega)} · ${escH(p.hora)}</p>
+      <p class="entrega-info" style="margin:0">Se entrega ${escH(entregaTexto())} · ${escH(p.hora)}</p>
       <p class="hint">Pedido ${p.codigo} · ${p.entrega==="Domicilio" ? `Domicilio en ${escH(p.direccion)}${p.barrio?", "+escH(p.barrio):""}` : "Recoges tu pedido"}</p>
     </div>
     ${transf ? `<div class="pay">

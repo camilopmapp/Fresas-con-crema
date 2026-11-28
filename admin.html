@@ -401,13 +401,14 @@ const DIAS_L = ["domingo","lunes","martes","miércoles","jueves","viernes","sáb
 const largaDe = iso => { const [y,m,d] = iso.split("-").map(Number), f = new Date(y,m-1,d); return `${DIAS_L[f.getDay()]} ${d} de ${MESES_L[m-1]}`; };
 function pintarEntrega(){
   const hoy = isoDe(new Date()), man = isoDe(new Date(Date.now()+864e5));
-  const otro = entregaISO && entregaISO > hoy;
+  const otro = entregaISO && entregaISO > hoy, esHoy = entregaISO===hoy;
   const modo = !otro ? "hoy" : entregaISO===man ? "manana" : "otra";
   document.querySelectorAll("[data-ent]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.ent===modo));
   document.querySelector(".chip.otra").setAttribute("aria-pressed", modo==="otra");
   $("entrFecha").min = man; $("entrFecha").value = modo==="otra" ? entregaISO : "";
-  $("entrS").textContent = otro ? `Los clientes ven: «Pide hoy · Entrega el ${largaDe(entregaISO)}»` : "Hoy, el mismo día";
-  if(entregaISO && !otro) $("entrS").textContent += " (la fecha guardada ya pasó)";
+  $("entrS").textContent = otro ? `Los clientes ven: «Pide hoy · Se entrega ${entregaISO===man ? "mañana, " : "el "}${largaDe(entregaISO)}»`
+    : esHoy ? `Los clientes ven: «Se entrega hoy, ${largaDe(hoy)}». Si ya no recibes pedidos, cierra la tienda.`
+    : entregaISO ? "Hoy, el mismo día (la fecha guardada ya pasó)" : "Hoy, el mismo día";
 }
 async function guardarEntrega(iso){
   try{ await setDoc(doc(db,"config","tienda"), { abierto: tiendaAbierta, entrega: iso }); entregaISO = iso; pintarEntrega(); }
